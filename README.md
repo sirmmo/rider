@@ -27,7 +27,68 @@ Each a curated box of OpenStreetMap a couple of kilometres across (see [DATA.md]
   towers, and a bundle a phone can carry);
 - and **any other place**, imported live by name or by a tap on the map (the sandbox).
 
-## How to play
+## Arcade rounds (the default)
+
+Three minutes in a real city, with a big countdown. Orders pop up round the corner, a few at a
+time and short-lived; the **HOT** one is worth double. Stop at a kitchen and the order is yours
+(or press <kbd>Q</kbd> to reserve the hot pick from afar); stop at the door and it is delivered: no
+phone to fiddle with. Everything here can be switched on or off, one by one (below).
+
+- **Points and the combo:** every delivery scores (its length, on time or late, the food's state);
+  deliveries chained without idling multiply it, ×2, ×3, up to ×9, with a bar that drains; every
+  on-time drop adds five seconds to the round. Coins pop, numbers fly, the chord rises with the
+  combo.
+- **Risk and reward:** stack orders (a second one in the bag: “Double!”), take shortcuts (steps,
+  passages, an alley, a contraflow lane: found once, remembered on your map), let the app send you
+  against a one-way (slower, the cars honk), run an amber light (usually “just made it”, sometimes a
+  fine; a red is usually a fine). A kitchen that's *almost ready* gives fresh food if you wait those
+  few seconds.
+- **Moves:** a turn chosen before the junction and taken fast is a **drift** (a kick, more with a
+  nimble bike); <kbd>Shift</kbd>/<kbd>J</kbd> or the Hop button **hops** over tram rails (which still
+  bite), cobbles, barriers, a bumper; ride close behind a bus, a tram or a car for a **slipstream**;
+  come in fast and brake at the door for a **perfect stop**.
+- **The body, simply:** one *breath* bar; an espresso at a café is a boost, a fountain (a nasone, a
+  vedovella, a Wallace) or a croissant gives breath back: ride past, no waiting.
+- **Objectives:** three a round, a star each (“4 pizzas on time”, “a ×6 combo”, “deliver on foot
+  twice”, “give a no-show's meal away”...). The **arcade career** follows the realistic one's road,
+  three rounds a city; four stars open the next city; stars unlock helmets, bags and bells in the
+  bike shop; each city's map is under a fog until you ride it. Bikes feel different: acceleration,
+  top speed, handling (drifts, moving across the street), carrying; cargo bikes and scooters
+  cannot hop.
+- **The day's challenge:** one round a day, the same for everyone (city, hour, seed, objectives
+  from the date), played with the standard Arcade rules. Your best stays in the browser with a
+  score code to share; the leaderboard (Lilienstern's server, `/scores`) only if you turn it on in
+  the settings and choose a name: otherwise no score leaves your device.
+- **Personality:** customers at the door with something to say (invented, affectionate, a cast for
+  each city: a Bolognese nonna, a Roman taxi driver's wife, a New York night-shift nurse...);
+  special orders now and then (a wedding cake, a forgotten passport to the station, cat food at
+  midnight, a birthday surprise to ring at its exact second); street events (a market or roadworks
+  close a street, a parade, a festival that pays more, a friendly cat that follows you if you ride
+  gently); and Svelto's algorithm, a gentle antagonist with absurd notifications (*Hai pedalato 0,3
+  secondi in meno della media. Bravo?*).
+- **Party online:** a race (the same orders, most deliveries wins), teams with relays (hand an
+  order to a team-mate), or points; the host may allow **stealing the order** (ride through a rival
+  who carries one: protected for eight seconds after a pickup, a twenty-second cooldown for the
+  thief) and live events (rush hour, a storm, a golden order). At the end, a podium and awards
+  (fastest, kindest, combo king, shortcuts, light fingers, relay).
+
+### Settings
+
+Presets **Arcade** (everything on), **Rilassato/Relaxed** (longer rounds and gentler timers, no
+amber gamble, no shake, flashes or speed lines) and **Realistico/Realistic** (today's shift,
+nothing new), then each feature on its own: combos, extra seconds, objectives; drifts, hops,
+slipstreams, perfect stops; quick lights, quick kitchens, the amber gamble, the relaxed pace; the
+simple body; special orders, street events, quirky customers, the algorithm's jokes; screen
+shake, flashes, speed lines, flying numbers and coins, arcade sounds. Shake and flashes follow
+the system's *reduce motion* unless chosen. Kept in this browser. A round's start event records
+its rules: the shared ones (points, the board, events) are the engine's (OpenRider's
+`arcade.js`), the riding ones are the room's (the host's), the juice and the messages each
+player's own. The realistic preset's rules leave a shift exactly as it was (its fingerprints are
+tested against ones recorded before the arcade existed), and older saves keep everything: their
+open cities open the same cities in the arcade career.
+
+## The realistic shift
+
 
 - **The app** (*Svelto*, an invented platform) shows the board: each order's kind, its kitchen,
   how far, the trip, when it is ready, the pay. **Accept** one (first come, first served: online
@@ -98,6 +159,13 @@ clock and those events, so all agree on the board, on who took what and on every
 event that arrives late rolls back and replays, and browsers compare fingerprints every minute of
 play. Solo play runs the same code on a local room, with computer riders.
 
+An arcade room adds to it: the start event's `rules` (the host's settings and the room's party
+rules: race, teams, steal, relays, live events), each rider's `here` (where it is, every few
+seconds: orders pop up near it) and `style` (what its riding earned) events, `relay {order, to}`,
+and a steal as a claim `steal:<order>:<times stolen>` (the server's first-come-wins decides between
+two thieves; the shared round checks the protection after a pickup and the thief's cooldown). The
+podium and its awards come from the shared state, so everyone sees the same.
+
 ## Develop
 
 Node 22, no build step. The engine is copied into `vendor/openrider/` by
@@ -128,6 +196,8 @@ For an online test against a local server: `?server=ws://127.0.0.1:PORT/rt` on t
   `sirmmo/rider` (kind HTML) created first.
 - **Store art and text:** `store/` (cover, banners, screenshots, `listing.md`).
 - **Online play** needs Lilienstern's server with realtime rooms (`/rt`) deployed.
+- **The day's leaderboard** needs the same server with its `/scores` endpoint (Lilienstern's
+  `docs/SCORES.md`); without it the challenge still plays, keeps the local best and the score code.
 
 ## Credits and licences
 
