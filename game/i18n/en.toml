@@ -2,6 +2,22 @@
 # variants (always the same one for the same case).
 
 [ui]
+arcade_career = "Arcade career"
+realistic = "Realistic shift"
+realistic_note = "The game as it was: an hour and a half's shifts, real waits at the counter, traffic lights, a body and a bicycle to look after, the algorithm's pay. Your stars and your money stay here."
+settings = "Settings"
+play = "Play"
+continue_realistic = "Realistic shift"
+free_round = "Free round"
+round_n = "round {n}"
+round_secs = "{m}:{s} of play"
+no_objectives = "Objectives switched off in the settings: score as much as you can."
+best_score = "Your best here: {n} points."
+kit_line_arcade = "{bike}, {bag}: room for {cap} in the bag."
+arcade_note = "Three-minute rounds: orders round the corner, combos, hops, slipstreams. Each round has three objectives, a star each; stars open the cities and unlock helmets, bags and bells. Each city's map reveals itself as you ride."
+arcade_note_migrated = "The cities you opened in realistic shifts are open here too. Three-minute rounds, three objectives, a star each; each city's map reveals itself as you ride."
+locked_arcade = "Needs {n} stars in the city before (you have {have})."
+explored = "{p}% explored · {n} shortcuts"
 shop_note = "What you earn on your shifts is spent here. The right bicycle changes everything: faster on the flat, an e-bike for the hills, a cargo bike for big shopping runs."
 subtitle = "Deliveries across a real city."
 career = "Career"
@@ -376,6 +392,14 @@ berlin = "Kreuzberg."
 new-york = "The East Village and the Lower East Side."
 
 [shop]
+look = "Your look (★ {n})"
+look_helmet = "Helmet"
+look_bag = "Bag"
+look_bell = "Bell"
+stat_accel = "Acceleration"
+stat_speed = "Speed"
+stat_handling = "Handling"
+stat_carry = "Carrying"
 bike = "Bicycles and scooter"
 bag = "Bags"
 gear = "Gear"
@@ -435,6 +459,15 @@ patch.name = "Repair kit"
 patch.desc = "Patches and levers: mend a puncture where you are (two uses)."
 
 [end]
+new_best = "New best!"
+best_combo = "Best combo"
+perfect = "Perfect stops"
+style = "Drifts / hops / slipstreams"
+shortcuts = "Shortcuts"
+earned = "Earned"
+del_short = "deliveries"
+look = "Unlocked: {what}"
+algo_arcade = ["Round over. The algorithm measured your enthusiasm: 87%. The other 13% was kept as a service fee.", "Congratulations! You are among the best riders of this round. The round was played by you.", "Three minutes of work, analysed by three million lines of code. The code is tired.", "The algorithm awards you a badge: “Present”. It unlocks nothing, but it is shiny.", "Great pace! If you pedalled like that in your dreams, we could optimise those too."]
 pay = "Deliveries"
 tips = "Tips"
 bonus = "Bonuses"
@@ -453,6 +486,40 @@ unlocked = "New city: {city}!"
 algo = ["The shift is over. The algorithm thanks you for your availability and reserves the right to remember it.", "Shift complete. Your statistics have been processed by a system that does not know about hills.", "Nice work. But remember: tomorrow your rating starts from today's.", "Thank you for riding with Svelto. Svelto will not thank you in person: it has no person."]
 
 [ach]
+COMBO_6.title = "Chain"
+COMBO_6.desc = "Reach a ×6 combo in a round."
+FERMATA_PERFETTA.title = "Perfect stop"
+FERMATA_PERFETTA.desc = "Brake from speed and stop right at the door."
+DERAPATA.title = "Drift"
+DERAPATA.desc = "Ten drifts in a round."
+SCIA.title = "In the slipstream"
+SCIA.desc = "Three slipstreams behind a bus or a tram in a round."
+SALTO.title = "Kerb hopper"
+SALTO.desc = "Five useful hops in a round: rails, cobbles, barriers."
+SCORCIATOIA.title = "Shortcut"
+SCORCIATOIA.desc = "Find a shortcut: steps, a passage, a portico, an alley."
+SCORCIATOIE_10.title = "I know a way"
+SCORCIATOIE_10.desc = "Find ten shortcuts."
+SPECIALE.title = "Special order"
+SPECIALE.desc = "Deliver a special order on time."
+TORTA.title = "Wedding cake"
+TORTA.desc = "Deliver a wedding cake in one piece."
+MICIO.title = "Lucky cat"
+MICIO.desc = "Deliver an order with a cat following you."
+SOFFIATO.title = "Light fingers"
+SOFFIATO.desc = "Snatch an order from a rival in an online room."
+STAFFETTA.title = "Relay"
+STAFFETTA.desc = "Hand an order to a team-mate."
+PODIO.title = "First place"
+PODIO.desc = "Win an online game with other people."
+SFIDA.title = "Day's challenge"
+SFIDA.desc = "Play the day's challenge."
+ROUND_3STELLE.title = "Perfect round"
+ROUND_3STELLE.desc = "Three stars in an arcade round."
+CINQUEMILA.title = "Five thousand"
+CINQUEMILA.desc = "5,000 points in a round."
+TRENTA_STELLE.title = "Thirty stars"
+TRENTA_STELLE.desc = "Thirty stars in the arcade career."
 PRIMA_CONSEGNA.title = "First delivery"
 PRIMA_CONSEGNA.desc = "Deliver an order."
 PRIMO_TURNO.title = "First shift"
@@ -502,7 +569,21 @@ ULTIMO_MIGLIO.desc = "Deliver ten orders by hand, the bike locked down the stree
 
 [help]
 html = """
-<h3>How to play</h3>
+<h3>Arcade rounds (the default)</h3>
+<p>Three minutes in a real city. Orders pop up round the corner: the <b>HOT</b> one (orange) is worth double. <b>Stop</b> at the kitchen and the order is yours (or press <kbd>Q</kbd> to take it from afar); stop at the door to deliver it.</p>
+<ul>
+<li><b>Combos:</b> deliveries one after another, without stopping too long, multiply the points (×2, ×3… up to ×9). The bar under the combo shows the time left.</li>
+<li><b>Extra seconds:</b> every on-time delivery makes the round longer.</li>
+<li><b>Risks:</b> several orders in the bag (a “Double!” bonus), shortcuts by steps and passages, an amber light (usually “just made it”).</li>
+<li><b>Moves:</b> a turn taken fast, chosen before the junction, is a <b>drift</b> (a kick); <kbd>Shift</kbd> or <kbd>J</kbd> (or the Hop button) is a <b>hop</b> over rails, cobbles and bumpers; behind a bus or a tram you get a <b>slipstream</b>; come in fast and brake at the door for a <b>perfect stop</b>.</li>
+<li><b>Breath:</b> an espresso at a café is a boost, a fountain or a croissant gives breath back. Just ride past.</li>
+<li>Three <b>objectives</b> a round, a star each: stars open the cities and unlock helmets, bags and bells (in the Bike shop). Each city's map reveals itself as you ride.</li>
+<li><b>Day's challenge:</b> the same round for everyone, every day; the leaderboard only if you turn it on in the Settings.</li>
+<li>In the <b>Settings</b> each new thing switches on and off by itself: Arcade, Relaxed, Realistic, or your own way.</li>
+</ul>
+<h3>Online</h3>
+<p>Race (the same orders, most deliveries wins), Teams with relays (hand an order to a team-mate nearby), Points. The room's host chooses whether you may <b>steal the order</b> (ride through a rival carrying one: protected for a few seconds after a pickup) and the live events (rush hour, a storm, a golden order). At the end, the podium and the awards.</p>
+<h3>Realistic shift</h3>
 <p>You are a delivery rider in a real city, taken from OpenStreetMap. The <b>Svelto</b> app (invented) shows you orders: from real places, to real addresses.</p>
 <ul>
 <li><b>Accept</b> an order in the <i>Orders</i> tab (whoever takes it first keeps it, online too). Without a handlebar mount you must stop to look at your phone.</li>
@@ -529,3 +610,267 @@ html = """
 <p><b>No affiliation.</b> Svelto, its customers, its algorithm and its messages are invented. The game is not affiliated with any delivery platform nor with the places that appear in it: their names come from OpenStreetMap, they are only pick-up points and are never rated. Customers are addresses, never real people.</p>
 <p>Riders' work is real, and often precarious: this game smiles at it with respect.</p>
 """
+
+[arc]
+drift = "Drift!"
+amber_ok = "Just made it!"
+amber_fine = "Fined! −60"
+near_miss = "Near miss!"
+red_fine = "Red light! −100"
+hop = "Hop!"
+slip = "Slipstream!"
+shortcut_new = "Shortcut found!"
+shortcut = "Shortcut"
+power_espresso = "Espresso!"
+power_fountain = "Fresh water!"
+power_snack = "Croissant!"
+go = "Go!"
+stolen_by_you = "Snatched from {who}!"
+cat = "A cat has decided to follow you. It brings luck, as long as you don't go too fast."
+cat_gone = "The cat got bored and went back to its windowsill."
+perfect = "Perfect stop!"
+fresh = "Fresh from the oven!"
+stack = "Double!"
+combo = "Combo ×{n}!"
+customer_head = "{addr}"
+combo_lost = "Combo lost (×{n})"
+stolen_from_you = "{who} snatched your order!"
+stolen_other = "{who} snatched an order from {from}."
+relay_to_you = "Relay from {who}!"
+hot_tag = "HOT"
+bag_full = "Bag full"
+take = "Take it (+{pts})"
+take_wait = "Take it and wait (+{pts})"
+relay = "Hand to {who}"
+breath = "Breath"
+hop_btn = "Hop"
+pts = "pts"
+almost = "Almost ready"
+at_exact = "surprise in {s}"
+due = "within {s}"
+ready_in = "ready in {s}"
+fresh_hint = "(wait: fresh from the oven)"
+too_early = "Too early! The surprise is in {s} s"
+
+[street]
+head = "In town"
+market = "Market in {street}: walk through (or hop)."
+roadworks = "Roadworks in {street}: barriers, walk through (or hop)."
+parade = "A parade in {street}: the band is playing, the street is closed for a while."
+festival = "A street party in {street}: deliveries around there pay 50% more."
+market_tag = "Market"
+roadworks_tag = "Roadworks"
+parade_tag = "Parade"
+festival_tag = "Party +50%"
+
+[live]
+head = "In the room"
+rush = "Rush hour!"
+rush_note = "Everyone is hungry at once: orders galore for thirty seconds."
+storm = "Thunderstorm!"
+storm_note = "Pouring rain: every delivery in the rain is worth 30% more."
+golden = "Golden order!"
+golden_note = "One order is worth five times as much: it is on the map, in gold. Who gets there first?"
+
+[special]
+cake = "Wedding cake"
+cake_note = "Three tiers of cream: fragile, no falls and gently on the cobbles. Worth four times as much."
+passport = "Forgotten passport"
+passport_note = "Somebody left it at the café and the train leaves soon: to the station, fast."
+catfood = "Cat food"
+catfood_note = "It's nearly midnight and the cat is staring at an empty bowl. Its human is counting on you."
+birthday = "Birthday surprise"
+birthday_note = "It must arrive at the right second: not before, not after. Wait outside if you're early."
+golden = "Golden order"
+golden_note = "Worth five times as much."
+
+[obj]
+deliveries = "Make {n} deliveries"
+score = "Score {n} points"
+combo = "Reach a ×{n} combo"
+kind = "{n} {of} on time"
+ontime = "{n} deliveries, none late"
+gift = "Give or share a meal nobody collected"
+hand = "Deliver on foot ({n})"
+perfect = "{n} perfect stops"
+hot = "{n} HOT orders"
+fresh = "{n} orders fresh from the oven"
+special = "Deliver a special order"
+stack = "{n} deliveries with another order in the bag"
+drift = "{n} drifts"
+hop = "{n} useful hops"
+slip = "{n} slipstreams behind a bus or a tram"
+shortcut = "Take {n} shortcuts"
+steal = "Snatch {n} orders"
+relay = "{n} relays"
+
+[kindpl]
+hot = "hot meals"
+pizza = "pizzas"
+sushi = "sushi orders"
+soup = "soups"
+drinks = "drinks"
+frozen = "ice creams"
+pharmacy = "pharmacy orders"
+groceries = "grocery runs"
+bakery = "bakery orders"
+flowers = "bouquets"
+party = "parties"
+
+[set]
+presets = "How do you want to play"
+preset_arcade = "Arcade"
+preset_relaxed = "Relaxed"
+preset_realistic = "Realistic"
+preset_custom = "Custom"
+preset_arcade_note = "Three-minute rounds, combos, hops, slipstreams, events in town: everything on."
+preset_relaxed_note = "Longer rounds and gentler timers, no amber-light gambles, a calm screen (no shake, flashes or speed lines)."
+preset_realistic_note = "The realistic shift as it was: none of the new things. You can switch some back on below."
+preset_custom_note = "Your own choice, one thing at a time."
+group_score = "Points and objectives"
+group_skill = "Moves"
+group_pace = "Pace"
+group_body = "Body"
+group_world = "Town and characters"
+group_juice = "Effects"
+where_arcade = "in arcade rounds"
+where_both = "in arcade rounds and the realistic shift"
+where_realistic = "in the realistic shift"
+kind_room = "online, the room's host decides"
+kind_shared = "part of a round's rules (online: the host's)"
+kind_personal = "just for you, online too"
+mode_arcade = "Arcade"
+mode_realistic = "Realistic"
+scores = "The day's challenge leaderboard"
+share = "Send my scores to the leaderboard"
+name = "Name on the leaderboard"
+share_note = "Off, no score leaves your device: your best stays here and you can share your score's code by hand. On, after the day's challenge a button sends your name and score to Lilienstern's server (one line a day, your best)."
+
+[feat]
+combo = "Combos"
+timeBonus = "Extra seconds"
+objectives = "Objectives and stars"
+drift = "Drifts"
+hop = "Hops"
+slipstream = "Slipstream"
+perfectStop = "Perfect stop"
+quickLights = "Quick lights"
+quickKitchens = "Quick kitchens"
+yellowGamble = "Amber-light gamble"
+relaxed = "Relaxed pace"
+simpleBody = "Simple body"
+specials = "Special orders"
+streetEvents = "Events in town"
+quirky = "Quirky customers"
+algoJokes = "The algorithm's jokes"
+shake = "Screen shake"
+flashes = "Flashes"
+speedLines = "Speed lines"
+flyNumbers = "Numbers and coins"
+arcadeSounds = "Arcade sounds"
+
+[featd]
+combo = "Deliveries one after another, without stopping, multiply the points (×2, ×3... up to ×9)."
+timeBonus = "Every on-time delivery adds seconds to the round."
+objectives = "Three objectives a round, a star each."
+drift = "A turn taken fast, chosen before the junction, doesn't slow you down: it gives you a kick."
+hop = "Shift, J or the Hop button: a moment in the air, over tram rails, cobbles, a bumper."
+slipstream = "Behind a bus, a tram or a car going your way: faster."
+perfectStop = "Come in fast, brake and stop right at the door: extra points."
+quickLights = "Traffic lights change twice as often."
+quickKitchens = "Orders are ready or almost ready (a few seconds, and if you wait it's fresh from the oven)."
+yellowGamble = "Run an amber light: usually “just made it”, sometimes a fine. A red: usually a fine."
+relaxed = "Longer rounds, gentler timers and combos."
+simpleBody = "No phone battery, punctures, chain or thirst: your breath refills with espressos, fountains and croissants along the way."
+specials = "Now and then a wedding cake, a forgotten passport, cat food at midnight, a surprise to deliver at the exact second."
+streetEvents = "A market, roadworks, a parade close a street for a while; a street party pays more; a cat follows you."
+quirky = "Whoever opens the door has something to say (invented, affectionate characters, a different cast in each city)."
+algoJokes = "Svelto's algorithm comments. It has no sense of humour, but it tries."
+shake = "The screen shakes a little when something happens (off when your system asks for less motion)."
+flashes = "A flash of colour for combos and events (off when your system asks for less motion)."
+speedLines = "Streaks at the edges when you're flying."
+flyNumbers = "Points flying up and coins popping from the doors."
+arcadeSounds = "The rounds' sounds: chords rising with the combo, the countdown, hops and drifts."
+
+[daily]
+standard = "Standard rules (for the leaderboard)"
+desc = "Today's challenge: the same city, the same hour, the same orders for everyone. One round, your best, and the leaderboard if you like."
+copy = "Copy the code"
+send = "Send to the leaderboard"
+optin = "Turn the leaderboard on…"
+nobody = "Nobody on the leaderboard yet."
+top = "Today's leaderboard"
+count = "{n} riders today"
+custom_rules = "Played with custom rules: no leaderboard."
+send_failed = "Not sent ({why})."
+sent = "Sent: you are #{rank} of {of}."
+
+[room]
+mode = "Game"
+mode_race = "Race: the same orders, most deliveries wins"
+mode_teams = "Teams A and B, with relays"
+mode_score = "Points: most points wins"
+mode_realistic = "Realistic shift"
+steal = "Steal the order"
+relay = "Relays"
+live = "Live events"
+rules_note = "Steal the order: ride through a rival to take the order they carry (protected for a few seconds after a pickup; then you wait a while). Relays: hand an order to a team-mate nearby. Live events: rush hour, a storm, a golden order. Your own settings apply too."
+team = "Team"
+mode_race_short = "Race"
+mode_teams_short = "Teams"
+
+[award]
+fastest = "Fastest: {who}"
+kindest = "Kindest: {who}"
+combo = "Combo king: {who}"
+shortcut = "Shortcuts: {who}"
+thief = "Light fingers: {who}"
+relay = "Relay: {who}"
+
+[look]
+own_colour = "Your colour"
+svelto = "Svelto"
+arancio = "Orange"
+blu = "Blue"
+rosa = "Pink"
+giallo = "Yellow"
+nero = "Black"
+bianco = "White"
+oro = "Gold"
+classic = "Classic"
+ding = "Ding-dong"
+cow = "Cowbell"
+horn = "Toy horn"
+casco-oro = "Golden helmet"
+casco-neon = "Neon helmet"
+casco-notte = "Midnight helmet"
+casco-fucsia = "Fuchsia helmet"
+
+[cust]
+bologna = ["Nonna Iole: “You're all sweaty! Sit down a moment, I'll bring you a tortellino.”", "Signor Gualtiero: “Under the porticoes, eh? Clever: today it rains everywhere but there.”", "Sora Marisa: “Did you run up the stairs? At your age I did it with the shopping bag.”", "The student on the fourth floor: “Thanks, you saved my exam. I mean, my dinner. Same thing.”", "Signora Bruna: “Just a moment, the coins… Here, and say hello to your mother.”", "The retired professor: “You know these porticoes are World Heritage? You are too, mind.”"]
+bologna_night = ["Nonna Iole, in her dressing gown: “At this hour! Wrap up, Bologna's damp gets in your bones.”", "The baker who gets up early: “You're finishing, I'm starting. We take turns, us two.”"]
+roma = ["The taxi driver's wife: “My husband says this street is chaos. But you got here before him!”", "Sora Lella on the second floor: “Handsome, did you come by Vespa? So quick!”", "Signor Mario: “Did you drink at a nasone? Do: Rome's water is the best.”", "The concierge: “Leave it with me, everything goes through me here. The gossip too.”", "Er Cicoria, retired: “You're faster than a Giro relay. Go on!”", "The Trastevere grandmother: “Have a sweet, you're thin as a breadstick.”"]
+roma_night = ["The taxi driver just off his shift: “You too, at this hour? We keep Rome awake, you and me.”", "The sleepless lady: “Oh good, I thought it was the neighbour's cat.”"]
+milano = ["Sciura Pinuccia: “Good, punctual as the tram. More, even.”", "The young man working from home: “You're the first person I've seen today. Thank you, really.”", "The lady with the poodle: “Fifì, say hello to the young rider. Fifì!”", "Signor Ambrogio: “Did you take the hill? Ah, Milan has no hills. Well done anyway.”", "The concierge: “Leave it here, the lady on the sixth is at the hairdresser's.”"]
+monterotondo = ["Zia Rosetta: “You rode up the hill? You're a champion!”", "Signor Peppe: “Everyone knows everyone here: now we know you too.”", "The haberdasher: “Have an orange, you'll need it for the climb back.”", "The grandfather on the wall: “In my day we delivered by mule. The mule was slower.”"]
+paris = ["Madame Odette: “Merci, young man… pardon, young person! Faster than the métro.”", "The bookseller on the corner: “A book for the road? No? Another time, then.”", "The concierge: “Leave it there, I'll take it up. You've already three floors in your legs.”", "Monsieur Jacques: “Did you drink at a Wallace fountain? Paris water, the best!”"]
+berlin = ["Frau Schulze: “Punctual! Almost too punctual. Wunderbar.”", "The student from the back courtyard: “Danke! Ride carefully on the cobbles.”", "Oma Gerda: “Have a biscuit. Have two. You're too thin.”", "The Späti owner: “For you the Club-Mate is free today.”"]
+newyork = ["Denise, a nurse coming off a double shift: “You're an angel. A fast one.”", "Mr. Rosenbaum: “In 1974 deliveries came by bicycle too. Faster, you are.”", "The bodega cat's owner: “He says thank you. He doesn't, but he means it.”", "Tasha from the fourth floor: “Five flights? You're a legend. Take a soda.”", "The super: “Leave it with me, I'll take it up. Go, go, you got more.”"]
+newyork_night = ["Denise, in scrubs at the door: “Night shift solidarity. Thank you, honey.”", "The jazz musician from 3B: “Perfect timing. You've got rhythm, kid.”"]
+other = ["“Thanks! That was lightning fast.”", "“Such punctuality! Almost scary.”", "“I was waiting just for you. Well, for dinner. But you too.”", "“Want a glass of water? You look like you've been racing for an hour.”"]
+noshow = ["Silence. The bell rings into nothing. The food is yours.", "Nobody. Just a cat at the window, glaring."]
+special_cake = ["The bride, already in her dress: “It's whole! You're invited to the reception. To a slice, at least.”", "The best man, drenched in sweat: “Thank you, you saved the wedding. Literally.”"]
+special_passport = ["The traveller, out of breath: “My passport! The train leaves in four minutes, I'll send you a postcard!”", "The tourist: “Thank you! Without this I'd be stuck here forever. Lovely city, but still.”"]
+special_catfood = ["The cat's human: “Thank you! He'll never say it, but he's grateful.”", "The lady in slippers: “Kitty, your saviour is here. Kitty? Where's he gone…”"]
+special_birthday = ["Everyone at once: “SURPRISE!” And the birthday girl, moved: “But… are you the surprise?”", "Dad, whispering: “Perfect, right now. Hide behind the door… no, I'm joking, thank you!”"]
+special_golden = ["“A golden order? Then the tip must be golden.” A chocolate coin.", "“I ordered it on a bet. You won.”"]
+
+[joke]
+start = ["Welcome! Your shift started 0.4 seconds ago. Are you late already?", "Hi! The algorithm wishes you a good day, compatibly with the quarterly targets.", "Shift start logged. Your smile was not: turn on the camera to verify it."]
+idle = ["We see you standing still. We are standing still too. See you.", "You pedalled 0.3 seconds less than average. Well done?", "Break detected. Remember: breaks are a right. So is your score, ours.", "Still for 7 seconds. Meanwhile another rider delivered a pizza and changed their life."]
+red = ["You stopped at a red light? Admirable. Your efficiency score takes note, sadly.", "The highway code and the algorithm haven't spoken in years. You picked the code."]
+fall = ["Fall detected. Are you all right? Is the food? Please answer in order of corporate priority.", "We noticed a sudden change in your phone's altitude. Everything OK?"]
+late = ["Late delivery. The algorithm can't see traffic lights, rain or stairs. It sees the delay.", "Delay logged. We love you anyway. 4% less."]
+delivered = ["Delivered! You earned an experience point. We don't know what it's for.", "The customer gave you 5 stars. We keep three, for the star fund.", "Great! You're rider of the minute. The minute is over."]
+combo_lost = ["Combo broken. The algorithm is disappointed, but it's a simulated feeling.", "You lost the combo. Would you like to talk about it with a chatbot?"]
+random = ["Terms of service update: you are now also an influencer. Unpaid.", "Reminder: stay hydrated. Water is not included in the contract.", "Did you know? Hills have been optimised. Downhill.", "Your happiness index is estimated at 72%. Great for a Monday. It isn't Monday.", "New feature: a “Like” button for the algorithm. The algorithm thanks itself.", "Remember: you are free. Free to accept the next order."]
