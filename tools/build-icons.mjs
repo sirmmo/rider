@@ -17,6 +17,7 @@ function line(img, x0, y0, x1, y1, w, col) {
   const c = hex(col); const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
   for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; const y = y0 + (y1 - y0) * i / n; for (let dy = -w / 2; dy < w / 2; dy++) for (let dx = -w / 2; dx < w / 2; dx++) set(img, Math.round(x + dx), Math.round(y + dy), c); }
 }
+function set2(img, x, y, w, col) { rect(img, x - w / 2, y - w / 2, w, w, col); }
 function star(img, cx, cy, r, col) {
   const c = hex(col); const pts = [];
   for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5; const rr = k % 2 ? r * 0.45 : r; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
@@ -73,6 +74,24 @@ const BADGES = {
   'new-york': ['#1d2f5a', (i) => { for (const [x, h] of [[64, 70], [92, 110], [120, 150], [150, 96], [178, 124]]) rect(i, x, 196 - h, 22, h, W); rect(i, 126, 36, 10, 14, W); }],
   sandbox: ['#2f6f9a', (i) => { ring(i, 128, 128, 70, 10, W); line(i, 58, 128, 198, 128, 8, W); line(i, 128, 58, 128, 198, 8, W); disc(i, 150, 108, 14, '#ff4d3d'); }],
   'ultimo-miglio': ['#3f7d4e', (i) => { for (let k = 0; k < 4; k++) rect(i, 50 + k * 36, 190 - (k + 1) * 20, 36, (k + 1) * 20, '#d8c8a8'); rect(i, 164, 54, 34, 56, W); disc(i, 190, 84, 4, '#3f7d4e'); disc(i, 92, 70, 15, W); line(i, 92, 84, 98, 122, 11, W); line(i, 98, 122, 84, 150, 8, W); line(i, 98, 122, 116, 146, 8, W); rect(i, 104, 92, 32, 26, Y); rect(i, 104, 102, 32, 4, '#11181c'); }],
+  // The arcade's.
+  'combo-6': ['#d9542b', (i) => { for (let k = 0; k < 6; k++) ring(i, 70 + k * 23, 128, 20, 6, k % 2 ? Y : W); }],
+  'fermata-perfetta': ['#18a999', (i) => { rect(i, 150, 60, 40, 130, '#f0dfc8'); disc(i, 182, 128, 5, '#18a999'); bike(i, 40, 100, 100, W, Y); line(i, 140, 196, 196, 196, 6, Y); }],
+  derapata: ['#2a7de1', (i) => { for (let a = 0; a < 3.2; a += 0.02) set2(i, 128 + Math.cos(a + 1.6) * 64, 150 - Math.sin(a + 1.6) * 64, 7, '#7ee0ff'); bike(i, 84, 60, 90, W, Y); }],
+  scia: ['#3d6db5', (i) => { rect(i, 116, 70, 90, 46, '#d9752b'); rect(i, 120, 76, 82, 10, '#ffffff'); for (const y of [130, 150, 170]) line(i, 50, y, 120, y, 6, '#a8ffef'); bike(i, 40, 128, 60, W, Y); }],
+  salto: ['#7a4fd6', (i) => { line(i, 40, 196, 216, 196, 6, '#5d5853'); line(i, 40, 206, 216, 206, 6, '#5d5853'); bike(i, 70, 56, 110, W, Y); }],
+  scorciatoia: ['#b98a2b', (i) => { for (let k = 0; k < 5; k++) rect(i, 60 + k * 26, 180 - (k + 1) * 22, 26, (k + 1) * 22, '#f0dfc8'); line(i, 60, 70, 196, 70, 8, Y); }],
+  'scorciatoie-10': ['#8a6a1b', (i) => { ring(i, 128, 128, 64, 8, W); line(i, 80, 170, 128, 90, 8, Y); line(i, 128, 90, 176, 170, 8, Y); line(i, 96, 140, 160, 140, 8, Y); }],
+  speciale: ['#d6609f', (i) => { star(i, 128, 128, 66, '#fff3c4'); }],
+  torta: ['#e8a3c0', (i) => { rect(i, 80, 150, 96, 40, W); rect(i, 94, 116, 68, 34, W); rect(i, 108, 86, 40, 30, W); disc(i, 128, 76, 8, '#ff4f79'); }],
+  micio: ['#e8923a', (i) => { disc(i, 128, 138, 50, '#fff0d8'); for (const s of [-1, 1]) for (let y = 0; y < 40; y++) rect(i, 128 + s * 32 - y * 0.55, 68 + y, y * 1.1 + 1, 1, '#fff0d8'); disc(i, 110, 132, 6, '#11181c'); disc(i, 146, 132, 6, '#11181c'); }],
+  soffiato: ['#6b3fb0', (i) => { rect(i, 70, 100, 70, 56, Y); rect(i, 70, 122, 70, 6, '#11181c'); line(i, 150, 128, 196, 128, 10, W); line(i, 196, 128, 178, 110, 10, W); line(i, 196, 128, 178, 146, 10, W); }],
+  staffetta: ['#2a9d6b', (i) => { disc(i, 84, 110, 22, '#ff9a6b'); disc(i, 172, 110, 22, '#ff9a6b'); rect(i, 104, 140, 48, 30, Y); line(i, 84, 140, 104, 150, 8, W); line(i, 172, 140, 152, 150, 8, W); }],
+  podio: ['#e0a91f', (i) => { rect(i, 104, 110, 48, 86, W); rect(i, 56, 140, 48, 56, '#d8e0e4'); rect(i, 152, 158, 48, 38, '#e6b98a'); star(i, 128, 76, 24, '#fff3c4'); }],
+  sfida: ['#c0392b', (i) => { rect(i, 70, 70, 116, 116, W); rect(i, 70, 70, 116, 26, '#ff6b4a'); disc(i, 128, 146, 26, Y); }],
+  'round-3stelle': ['#f2b632', (i) => { star(i, 78, 140, 28, W); star(i, 128, 104, 36, W); star(i, 178, 140, 28, W); }],
+  cinquemila: ['#18a999', (i) => { for (let k = 0; k < 5; k++) disc(i, 64 + k * 32, 128, 15, Y); }],
+  'trenta-stelle': ['#1d2f5a', (i) => { for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; star(i, 128 + Math.cos(a) * 62, 128 + Math.sin(a) * 62, 13, '#fff3c4'); } star(i, 128, 128, 30, Y); }],
   giro: ['#e0562c', (i) => { ring(i, 128, 128, 66, 14, W); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; disc(i, 128 + Math.cos(a) * 60, 128 + Math.sin(a) * 60, 9, Y); } }],
 };
 

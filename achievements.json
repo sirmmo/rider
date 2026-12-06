@@ -17,6 +17,15 @@
   {
    "id": "by_hand",
    "name": "Deliveries by hand"
+  },
+  {
+   "id": "rounds",
+   "name": "Arcade rounds played"
+  },
+  {
+   "id": "best_score",
+   "name": "Best round's score",
+   "kind": "best"
   }
  ],
  "achievements": [
@@ -163,6 +172,108 @@
    "icon": "icons/achievements/ultimo-miglio.png",
    "stat": "by_hand",
    "threshold": 10
+  },
+  {
+   "id": "COMBO_6",
+   "title": "Chain",
+   "description": "Reach a ×6 combo in a round.",
+   "icon": "icons/achievements/combo-6.png"
+  },
+  {
+   "id": "FERMATA_PERFETTA",
+   "title": "Perfect stop",
+   "description": "Brake from speed and stop right at the door.",
+   "icon": "icons/achievements/fermata-perfetta.png"
+  },
+  {
+   "id": "DERAPATA",
+   "title": "Drift",
+   "description": "Ten drifts in a round.",
+   "icon": "icons/achievements/derapata.png"
+  },
+  {
+   "id": "SCIA",
+   "title": "In the slipstream",
+   "description": "Three slipstreams behind a bus or a tram in a round.",
+   "icon": "icons/achievements/scia.png"
+  },
+  {
+   "id": "SALTO",
+   "title": "Kerb hopper",
+   "description": "Five useful hops in a round: rails, cobbles, barriers.",
+   "icon": "icons/achievements/salto.png"
+  },
+  {
+   "id": "SCORCIATOIA",
+   "title": "Shortcut",
+   "description": "Find a shortcut: steps, a passage, a portico, an alley.",
+   "icon": "icons/achievements/scorciatoia.png"
+  },
+  {
+   "id": "SCORCIATOIE_10",
+   "title": "I know a way",
+   "description": "Find ten shortcuts.",
+   "icon": "icons/achievements/scorciatoie-10.png"
+  },
+  {
+   "id": "SPECIALE",
+   "title": "Special order",
+   "description": "Deliver a special order on time.",
+   "icon": "icons/achievements/speciale.png"
+  },
+  {
+   "id": "TORTA",
+   "title": "Wedding cake",
+   "description": "Deliver a wedding cake in one piece.",
+   "icon": "icons/achievements/torta.png"
+  },
+  {
+   "id": "MICIO",
+   "title": "Lucky cat",
+   "description": "Deliver an order with a cat following you.",
+   "icon": "icons/achievements/micio.png"
+  },
+  {
+   "id": "SOFFIATO",
+   "title": "Light fingers",
+   "description": "Snatch an order from a rival in an online room.",
+   "icon": "icons/achievements/soffiato.png"
+  },
+  {
+   "id": "STAFFETTA",
+   "title": "Relay",
+   "description": "Hand an order to a team-mate.",
+   "icon": "icons/achievements/staffetta.png"
+  },
+  {
+   "id": "PODIO",
+   "title": "First place",
+   "description": "Win an online game with other people.",
+   "icon": "icons/achievements/podio.png"
+  },
+  {
+   "id": "SFIDA",
+   "title": "Day's challenge",
+   "description": "Play the day's challenge.",
+   "icon": "icons/achievements/sfida.png"
+  },
+  {
+   "id": "ROUND_3STELLE",
+   "title": "Perfect round",
+   "description": "Three stars in an arcade round.",
+   "icon": "icons/achievements/round-3stelle.png"
+  },
+  {
+   "id": "CINQUEMILA",
+   "title": "Five thousand",
+   "description": "5,000 points in a round.",
+   "icon": "icons/achievements/cinquemila.png"
+  },
+  {
+   "id": "TRENTA_STELLE",
+   "title": "Thirty stars",
+   "description": "Thirty stars in the arcade career.",
+   "icon": "icons/achievements/trenta-stelle.png"
   }
  ]
 }
