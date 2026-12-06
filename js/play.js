@@ -50,7 +50,8 @@ export function startShift(ctx) {
   });
   S.rider = r;
   const traffic = createTraffic(city, { cars: title ? 26 : 34, peds: title ? 50 : 64, taxi: city.b.country === 'US' ? '#f4c20d' : city.b.country === 'DE' ? '#efe6c8' : null, bus: ctx.palette?.bus || '#d2691e' });
-  const view = createCityView(canvas, city, { palette: ctx.palette, font: '"Barlow Condensed", ui-sans-serif, sans-serif', tramColour: ctx.palette?.tramBody });
+  // ?lowres: a canvas of one device pixel per CSS pixel, for weak phones.
+  const view = createCityView(canvas, city, { palette: ctx.palette, font: '"Barlow Condensed", ui-sans-serif, sans-serif', tramColour: ctx.palette?.tramBody, maxDpr: new URLSearchParams(location.search).has('lowres') ? 1 : 2 });
   S.view = view; S.traffic = traffic;
   const midday = ctx.day.start + (ctx.day.end - ctx.day.start) / 2;
   const sunMid = sunAt(city.b.center[0], city.b.center[1], ctx.day.date || '20260615', midday);

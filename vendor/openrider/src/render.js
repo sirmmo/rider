@@ -210,7 +210,7 @@ export function createCityView(canvas, city, opts = {}) {
       if (bd.kind === 1) continue;
       const L = Math.min(45, bd.h * sl);
       ctx.beginPath();
-      for (const t of [0.34, 0.67, 1]) { const dx = sx * L * t; const dy = sy * L * t; ctx.moveTo(tf.X(bd.f[0] + dx), tf.Y(bd.f[1] + dy)); for (let i = 2; i + 1 < bd.f.length; i += 2) ctx.lineTo(tf.X(bd.f[i] + dx), tf.Y(bd.f[i + 1] + dy)); ctx.closePath(); }
+      for (const t of [0.5, 1]) { const dx = sx * L * t; const dy = sy * L * t; ctx.moveTo(tf.X(bd.f[0] + dx), tf.Y(bd.f[1] + dy)); for (let i = 2; i + 1 < bd.f.length; i += 2) ctx.lineTo(tf.X(bd.f[i] + dx), tf.Y(bd.f[i + 1] + dy)); ctx.closePath(); }
       ctx.fill();
     }
     for (const bd of blds) {
@@ -304,7 +304,8 @@ export function createCityView(canvas, city, opts = {}) {
 
   // ---- Camera -------------------------------------------------------------------------------------
   v.resize = () => {
-    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    // Above twice the CSS pixels a phone shows little more and fills three times the pixels: capped.
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, opts.maxDpr || 2);
     const W = Math.round(canvas.clientWidth * dpr); const H = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     v.dpr = dpr; v.W = W; v.H = H;
@@ -326,7 +327,7 @@ export function createCityView(canvas, city, opts = {}) {
     const [wx0, wy1] = v.toWorld(0, 0); const [wx1, wy0] = v.toWorld(W / v.dpr, H / v.dpr);
     // The tiles: the level just above the zoom; missing ones drawn a few a frame, a coarser one meanwhile.
     let li = LADDER.findIndex((z) => z >= v.cam.z * 0.85); if (li < 0) li = LADDER.length - 1;
-    let budget = fr.tileBudget ?? 3;
+    let budget = fr.tileBudget ?? 1; let coarse = 4;
     const placeTiles = (kind, alpha) => {
       const TW = TILE / (LADDER[li] * v.tileDpr);
       for (let ty = Math.floor(wy0 / TW); ty <= Math.floor(wy1 / TW); ty++) for (let tx = Math.floor(wx0 / TW); tx <= Math.floor(wx1 / TW); tx++) {
@@ -334,8 +335,10 @@ export function createCityView(canvas, city, opts = {}) {
         let t = cache.has(key) ? tile(kind, li, tx, ty, false) : budget > 0 ? (budget--, tile(kind, li, tx, ty, true)) : null;
         let TWd = TW; let ox = tx; let oy = ty;
         if (!t) {
-          // A coarser tile covering this one.
+          // A coarser tile covering this one; if none, one two levels down is drawn now (it is
+          // cheap: few details), so the view is never blank while the fine tiles come.
           for (let lj = li - 1; lj >= 0 && !t; lj--) { const TW2 = TILE / (LADDER[lj] * v.tileDpr); const qx = Math.floor(tx * TW / TW2); const qy = Math.floor(ty * TW / TW2); t = tile(kind, lj, qx, qy, false); if (t) { TWd = TW2; ox = qx; oy = qy; } }
+          if (!t && kind === 'G' && coarse > 0) { const lj = Math.max(0, li - 2); const TW2 = TILE / (LADDER[lj] * v.tileDpr); ox = Math.floor(tx * TW / TW2); oy = Math.floor(ty * TW / TW2); TWd = TW2; t = tile(kind, lj, ox, oy, true); coarse--; }
           if (!t) continue;
         }
         const [X, Y] = v.toScreen(ox * TWd, (oy + 1) * TWd);
