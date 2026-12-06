@@ -1,0 +1,207 @@
+# The cities, each a curated box of OpenStreetMap a couple of kilometres across, built into a
+# bundle (cities/<id>.json) by tools/build-cities.mjs. `half` is the box's half side in metres.
+# `ztl` is the limited traffic zone, as a circle (lat, lon, radius in metres): scooters there are
+# fined (OSM rarely maps a ZTL as an area; the circles follow the cities' published maps, roughly).
+# `fountain` is the local word for a drinking fountain when OSM says nothing more; `water` lists
+# the tag values that name a local kind (a Roman nasone, a Wallace fountain; in Milan the city's street
+# fountains, run by Metropolitana Milanese, are the vedovelle, and OSM names their operator, not the kind).
+# `lang` is the language of the street names (as OSM has them); `currency` the money's sign.
+# `extract` is the Geofabrik region the city is cut from (tools/build-cities.mjs --extract).
+# See DATA.md for the data's licence and quality.
+
+[[city]]
+id = "monterotondo-scalo"
+extract = "europe/italy/centro"
+name = "Monterotondo Scalo"
+area = "Lo Scalo, intorno alla stazione"
+country = "IT"
+lat = 42.0632
+lon = 12.5935
+half = 800
+lang = "it"
+currency = "€"
+pay = 0.95
+tips = 0.8
+fountain = "fontanella"
+dem = true
+note = "Monterotondo's frazione down on the plain by the Monterotondo-Mentana station (FL1), between Via Salaria and the Tiber: flat streets, the station square, new blocks and workshops. The hill town is a separate area, its box ends some 400 m east of this one."
+
+[[city]]
+id = "monterotondo"
+extract = "europe/italy/centro"
+name = "Monterotondo"
+area = "Centro storico e Borgo"
+country = "IT"
+lat = 42.0526
+lon = 12.6172
+half = 850
+lang = "it"
+currency = "€"
+pay = 1.0
+tips = 0.8
+fountain = "fontanella"
+dem = true
+note = "A hill town north of Rome: the old centre on its hill around Palazzo Orsini, the streets winding down to the newer town. The climbs are real (SRTM)."
+
+[[city]]
+id = "quarto-oggiaro"
+extract = "europe/italy/nord-ovest"
+name = "Milano, Quarto Oggiaro"
+area = "Quarto Oggiaro"
+country = "IT"
+lat = 45.5160
+lon = 9.1355
+half = 950
+lang = "it"
+currency = "€"
+pay = 1.05
+tips = 0.8
+fountain = "vedovella"
+water = ["vedovella", "drago verde", "metropolitanamilanese"]
+dem = true
+note = "Milan's northern quarter of big council blocks and courtyards, wide streets, the railway's edge, parks."
+
+[[city]]
+id = "rogoredo"
+extract = "europe/italy/nord-ovest"
+name = "Milano, Rogoredo"
+area = "Rogoredo e Santa Giulia"
+country = "IT"
+lat = 45.4362
+lon = 9.2372
+half = 950
+lang = "it"
+currency = "€"
+pay = 1.05
+tips = 0.85
+fountain = "vedovella"
+water = ["vedovella", "drago verde", "metropolitanamilanese"]
+dem = true
+note = "The old village of Rogoredo by its station, and Santa Giulia's new blocks across the tracks."
+
+[[city]]
+id = "isola"
+extract = "europe/italy/nord-ovest"
+name = "Milano, Isola"
+area = "Isola e Porta Nuova"
+country = "IT"
+lat = 45.4880
+lon = 9.1885
+half = 900
+lang = "it"
+currency = "€"
+pay = 1.08
+tips = 0.95
+fountain = "vedovella"
+water = ["vedovella", "drago verde", "metropolitanamilanese"]
+dem = true
+note = "Isola: Piazzale Lagosta, Via Borsieri and Via Pastrengo, the old working-class quarter between the railway and the towers of Porta Nuova and Garibaldi; small restaurants, courtyards, the Biblioteca degli Alberi."
+
+[[city]]
+id = "bologna"
+extract = "europe/italy/nord-est"
+name = "Bologna"
+area = "Centro storico"
+country = "IT"
+lat = 44.4942
+lon = 11.3438
+half = 1150
+lang = "it"
+currency = "€"
+pay = 1.0
+tips = 0.9
+fountain = "fontanella"
+ztl = [44.4942, 11.3440, 1050]
+dem = true
+note = "The old town inside the viali: Piazza Maggiore, the towers, the university quarter, and the porticoes, covered walks along almost every street (OSM covered=yes footways): dry in the rain, but you walk the bike."
+
+[[city]]
+id = "milano"
+extract = "europe/italy/nord-ovest"
+name = "Milano"
+area = "Centro"
+country = "IT"
+lat = 45.4645
+lon = 9.1900
+half = 1050
+lang = "it"
+currency = "€"
+pay = 1.1
+tips = 1.0
+fountain = "vedovella"
+water = ["vedovella", "drago verde", "metropolitanamilanese"]
+ztl = [45.4642, 9.1900, 700]
+dem = true
+note = "From the Duomo to Brera, the Castello and the Navigli's beginning: trams on the cobbles, Area C."
+
+[[city]]
+id = "roma"
+extract = "europe/italy/centro"
+name = "Roma"
+area = "Centro storico"
+country = "IT"
+lat = 41.8988
+lon = 12.4762
+half = 1100
+lang = "it"
+currency = "€"
+pay = 1.05
+tips = 1.0
+fountain = "nasone"
+water = ["nasone"]
+ztl = [41.8988, 12.4770, 1000]
+dem = true
+note = "Pantheon, Navona, Campo de' Fiori, Trevi and the Corso, inside the bend of the Tiber: sampietrini (surface=sett) everywhere and the nasoni, Rome's iron drinking fountains."
+
+[[city]]
+id = "new-york"
+extract = "north-america/us/new-york"
+name = "New York"
+area = "East Village and Lower East Side"
+country = "US"
+lat = 40.7228
+lon = -73.9870
+half = 1050
+lang = "en"
+currency = "$"
+pay = 1.6
+tips = 1.8
+fountain = "drinking fountain"
+dem = true
+note = "Manhattan below 14th Street and east of the Bowery: a dense grid of small restaurants, delis and bodegas, protected bike lanes on 1st and 2nd Avenue, Tompkins Square. Chosen over Midtown: a rider's neighbourhood, at a human scale, and a bundle a phone can carry."
+
+[[city]]
+id = "berlin"
+extract = "europe/germany/berlin"
+name = "Berlin"
+area = "Kreuzberg"
+country = "DE"
+lat = 52.4990
+lon = 13.4215
+half = 1050
+lang = "de"
+currency = "€"
+pay = 1.15
+tips = 0.9
+fountain = "Trinkbrunnen"
+dem = true
+note = "Kreuzberg 36: Kottbusser Tor and the U1 on its viaduct, Oranienstraße, the Landwehrkanal, Görlitzer Park; bike lanes and cobbled side streets. Chosen over Mitte: more kitchens, more riders, fewer monuments."
+
+[[city]]
+id = "paris"
+extract = "europe/france/ile-de-france"
+name = "Paris"
+area = "Le Marais et Châtelet"
+country = "FR"
+lat = 48.8578
+lon = 2.3555
+half = 1050
+lang = "fr"
+currency = "€"
+pay = 1.15
+tips = 0.8
+fountain = "fontaine"
+water = ["wallace"]
+ztl = [48.8578, 2.3555, 900]
+dem = true
+note = "From Châtelet and the Hôtel de Ville through the Marais to the Place des Vosges, the Seine and the islands' edge: pavés, contraflow cycle lanes (oneway:bicycle=no) in nearly every one-way street, the Wallace fountains."

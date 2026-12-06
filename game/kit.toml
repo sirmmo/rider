@@ -1,0 +1,183 @@
+# The kit a career buys with what it earns ([[item]]: slot bike, bag or gear), and what a shift can
+# cost ([[service]], paid from the shift's earnings; a city's pay level multiplies the prices).
+# Bicycles: vmax (m/s on the map), accel, brake, climb (how much a climb slows it), capacity (more
+# room), profile (route.js: bike, cargo, ebike, scooter), range (an e-bike's battery, km).
+
+[[item]]
+id = "graziella"
+slot = "bike"
+price = 0
+vmax = 8.5
+accel = 1.8
+brake = 5
+climb = 7
+
+[[item]]
+id = "urbana"
+slot = "bike"
+price = 90
+vmax = 10
+accel = 2.3
+brake = 6
+climb = 6
+
+[[item]]
+id = "scatto"
+slot = "bike"
+price = 170
+vmax = 11.3
+accel = 2.8
+brake = 6.5
+climb = 5.5
+
+[[item]]
+id = "cargo"
+slot = "bike"
+price = 300
+vmax = 8.8
+accel = 1.5
+brake = 5
+climb = 8
+capacity = 6
+profile = "cargo"
+
+[[item]]
+id = "ebike"
+slot = "bike"
+price = 380
+vmax = 12
+accel = 2.9
+brake = 6.5
+climb = 1.5
+profile = "ebike"
+range = 30
+
+[[item]]
+id = "scooter"
+slot = "bike"
+price = 520
+vmax = 14.5
+accel = 3.3
+brake = 7
+climb = 0.5
+profile = "scooter"
+needs = "patentino"
+
+[[item]]
+id = "zaino"
+slot = "bag"
+price = 0
+capacity = 3
+
+[[item]]
+id = "termica"
+slot = "bag"
+price = 30
+capacity = 4
+insulated = true
+
+[[item]]
+id = "grande"
+slot = "bag"
+price = 55
+capacity = 6
+insulated = true
+needs = "termica"
+
+[[item]]
+id = "lights"
+slot = "gear"
+price = 12
+
+[[item]]
+id = "raingear"
+slot = "gear"
+price = 22
+
+[[item]]
+id = "mount"
+slot = "gear"
+price = 10
+
+[[item]]
+id = "powerbank"
+slot = "gear"
+price = 15
+
+[[item]]
+id = "tyres"
+slot = "gear"
+price = 25
+
+[[item]]
+id = "phone"
+slot = "gear"
+price = 70
+
+[[item]]
+id = "patentino"
+slot = "gear"
+price = 90
+
+[[item]]
+id = "patch"
+slot = "gear"
+price = 4
+consumable = true
+uses = 2
+
+[[service]]
+id = "coffee"
+price = 1.2
+
+[[service]]
+id = "snack"
+price = 2.5
+
+[[service]]
+id = "water"
+price = 0
+
+[[service]]
+id = "rest"
+price = 0
+
+[[service]]
+id = "puncture"
+price = 8
+
+[[service]]
+id = "bottle"
+price = 1.0
+
+[[service]]
+id = "mechanic"
+price = 12
+
+[[service]]
+id = "chain"
+price = 4
+
+[[service]]
+id = "tuneup"
+price = 15
+
+[[service]]
+id = "charge"
+price = 1.2
+
+[[service]]
+id = "fuel"
+price = 2.5
+
+[[service]]
+id = "fine-red"
+price = 25
+
+[[service]]
+id = "fine-lights"
+price = 15
+
+[[service]]
+id = "fine-ztl"
+price = 35

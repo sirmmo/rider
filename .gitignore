@@ -1,0 +1,7 @@
+node_modules/
+_site/
+_wavedash/
+.sim/
+data/osm/
+data/dem/
+data/pbf/

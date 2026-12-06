@@ -1,0 +1,331 @@
+# The career: a rider's way from a hill town to the big cities. Each level is a city with two
+# shifts; stars at one open the next (unlock: the stars needed in the level before). Shifts: start
+# and hours; date (for the sun and the season); rain (a chance), or rain_at = [from, to] in hours;
+# heat (how fast thirst comes); stars (net earnings for one, two, three stars, in the city's own
+# units: the game multiplies them by its pay level; set so that a computer rider on a city bike
+# earns about one star: see the simulator's numbers in the docs); goals (the day's objectives: deliveries, earned, ontime, late, rating, water, noshow,
+# kindness, each with n and the bonus the platform pays when met).
+
+[[day]]
+id = "scalo-pranzo"
+city = "monterotondo-scalo"
+start = "12:00"
+hours = 1.5
+date = "20260505"
+rain = 0.0
+heat = 1.0
+stars = [14, 23, 32]
+goal = [{ kind = "deliveries", n = 3, bonus = 3 }]
+
+[[day]]
+id = "scalo-sera"
+city = "monterotondo-scalo"
+start = "19:30"
+hours = 1.5
+date = "20260610"
+rain = 0.1
+heat = 1.1
+stars = [15, 24, 33]
+goal = [{ kind = "deliveries", n = 4, bonus = 3 }, { kind = "water", n = 1, bonus = 2 }]
+
+[[day]]
+id = "monterotondo-pranzo"
+city = "monterotondo"
+start = "12:00"
+hours = 1.5
+date = "20260512"
+rain = 0.0
+heat = 1.0
+stars = [12, 19, 26]
+goal = [{ kind = "deliveries", n = 4, bonus = 3 }]
+
+[[day]]
+id = "monterotondo-sera"
+city = "monterotondo"
+start = "19:00"
+hours = 1.5
+date = "20260618"
+rain = 0.1
+heat = 1.1
+stars = [13, 20, 27]
+goal = [{ kind = "deliveries", n = 5, bonus = 3 }, { kind = "water", n = 1, bonus = 2 }]
+
+[[day]]
+id = "qt8-pranzo"
+city = "quarto-oggiaro"
+start = "12:00"
+hours = 1.5
+date = "20261021"
+rain = 0.2
+heat = 0.9
+stars = [11, 19, 26]
+goal = [{ kind = "deliveries", n = 5, bonus = 3 }, { kind = "ontime", n = 4, bonus = 3 }]
+
+[[day]]
+id = "qt8-pioggia"
+city = "quarto-oggiaro"
+start = "19:00"
+hours = 1.5
+date = "20261112"
+rain_at = [19.1, 20.4]
+heat = 0.8
+stars = [12, 20, 27]
+goal = [{ kind = "deliveries", n = 5, bonus = 4 }]
+flags = { rain = 1 }
+
+[[day]]
+id = "rogoredo-pranzo"
+city = "rogoredo"
+start = "12:00"
+hours = 1.5
+date = "20260415"
+rain = 0.1
+heat = 1.0
+stars = [9, 15, 21]
+goal = [{ kind = "deliveries", n = 6, bonus = 3 }]
+
+[[day]]
+id = "rogoredo-sera"
+city = "rogoredo"
+start = "19:30"
+hours = 1.5
+date = "20260925"
+rain = 0.15
+heat = 1.0
+stars = [10, 16, 22]
+goal = [{ kind = "ontime", n = 5, bonus = 3 }, { kind = "noshow", n = 1, bonus = 2 }]
+
+[[day]]
+id = "isola-pranzo"
+city = "isola"
+start = "12:00"
+hours = 1.5
+date = "20260603"
+rain = 0.1
+heat = 1.1
+stars = [8, 13, 18]
+goal = [{ kind = "deliveries", n = 6, bonus = 3 }]
+
+[[day]]
+id = "isola-aperitivo"
+city = "isola"
+start = "18:30"
+hours = 1.5
+date = "20260930"
+rain = 0.2
+heat = 1.0
+stars = [9, 14, 19]
+goal = [{ kind = "deliveries", n = 6, bonus = 3 }, { kind = "kindness", n = 1, bonus = 3 }]
+
+[[day]]
+id = "bologna-portici"
+city = "bologna"
+start = "12:00"
+hours = 1.5
+date = "20261118"
+rain_at = [12.1, 13.4]
+heat = 0.8
+stars = [13, 22, 30]
+goal = [{ kind = "deliveries", n = 6, bonus = 3 }]
+flags = { rain = 1, porticoes = 1 }
+
+[[day]]
+id = "bologna-sera"
+city = "bologna"
+start = "19:00"
+hours = 1.5
+date = "20260212"
+rain = 0.3
+heat = 0.8
+stars = [14, 23, 31]
+goal = [{ kind = "ontime", n = 5, bonus = 3 }, { kind = "water", n = 1, bonus = 2 }]
+
+[[day]]
+id = "milano-pranzo"
+city = "milano"
+start = "12:00"
+hours = 1.5
+date = "20260310"
+rain = 0.15
+heat = 0.9
+stars = [17, 27, 37]
+goal = [{ kind = "deliveries", n = 7, bonus = 3 }]
+
+[[day]]
+id = "milano-cena"
+city = "milano"
+start = "19:30"
+hours = 1.5
+date = "20261203"
+rain = 0.25
+heat = 0.8
+stars = [18, 28, 38]
+goal = [{ kind = "deliveries", n = 7, bonus = 4 }, { kind = "rating", n = 4.7, bonus = 3 }]
+
+[[day]]
+id = "roma-agosto"
+city = "roma"
+start = "12:30"
+hours = 1.5
+date = "20260812"
+rain = 0.0
+heat = 1.8
+stars = [14, 22, 30]
+goal = [{ kind = "deliveries", n = 6, bonus = 3 }, { kind = "water", n = 2, bonus = 3 }]
+flags = { heat = 1 }
+
+[[day]]
+id = "roma-sera"
+city = "roma"
+start = "20:00"
+hours = 1.5
+date = "20260520"
+rain = 0.05
+heat = 1.2
+stars = [15, 23, 31]
+goal = [{ kind = "ontime", n = 6, bonus = 3 }]
+
+[[day]]
+id = "paris-dejeuner"
+city = "paris"
+start = "12:00"
+hours = 1.5
+date = "20260422"
+rain = 0.3
+heat = 1.0
+stars = [15, 24, 33]
+goal = [{ kind = "deliveries", n = 7, bonus = 3 }]
+
+[[day]]
+id = "paris-diner"
+city = "paris"
+start = "19:30"
+hours = 1.5
+date = "20261008"
+rain = 0.3
+heat = 0.9
+stars = [16, 25, 34]
+goal = [{ kind = "deliveries", n = 7, bonus = 3 }, { kind = "kindness", n = 1, bonus = 3 }]
+
+[[day]]
+id = "berlin-mittag"
+city = "berlin"
+start = "12:00"
+hours = 1.5
+date = "20260708"
+rain = 0.2
+heat = 1.2
+stars = [16, 26, 36]
+goal = [{ kind = "deliveries", n = 7, bonus = 3 }]
+
+[[day]]
+id = "berlin-nacht"
+city = "berlin"
+start = "20:30"
+hours = 1.5
+date = "20260626"
+rain = 0.2
+heat = 1.0
+stars = [17, 27, 37]
+goal = [{ kind = "deliveries", n = 7, bonus = 4 }, { kind = "water", n = 1, bonus = 2 }]
+
+[[day]]
+id = "ny-lunch"
+city = "new-york"
+start = "12:00"
+hours = 1.5
+date = "20260916"
+rain = 0.15
+heat = 1.1
+stars = [15, 24, 33]
+goal = [{ kind = "deliveries", n = 8, bonus = 5 }]
+
+[[day]]
+id = "ny-dinner"
+city = "new-york"
+start = "18:30"
+hours = 1.5
+date = "20261027"
+rain_at = [18.1, 19.4]
+heat = 0.9
+stars = [16, 25, 34]
+goal = [{ kind = "deliveries", n = 8, bonus = 5 }, { kind = "ontime", n = 6, bonus = 4 }]
+flags = { rain = 1 }
+
+[[level]]
+id = "monterotondo-scalo"
+city = "monterotondo-scalo"
+days = ["scalo-pranzo", "scalo-sera"]
+unlock = 0
+
+[[level]]
+id = "monterotondo"
+city = "monterotondo"
+days = ["monterotondo-pranzo", "monterotondo-sera"]
+unlock = 3
+
+[[level]]
+id = "quarto-oggiaro"
+city = "quarto-oggiaro"
+days = ["qt8-pranzo", "qt8-pioggia"]
+unlock = 3
+
+[[level]]
+id = "rogoredo"
+city = "rogoredo"
+days = ["rogoredo-pranzo", "rogoredo-sera"]
+unlock = 3
+
+[[level]]
+id = "isola"
+city = "isola"
+days = ["isola-pranzo", "isola-aperitivo"]
+unlock = 3
+
+[[level]]
+id = "bologna"
+city = "bologna"
+days = ["bologna-portici", "bologna-sera"]
+unlock = 3
+
+[[level]]
+id = "milano"
+city = "milano"
+days = ["milano-pranzo", "milano-cena"]
+unlock = 3
+
+[[level]]
+id = "roma"
+city = "roma"
+days = ["roma-agosto", "roma-sera"]
+unlock = 3
+
+[[level]]
+id = "paris"
+city = "paris"
+days = ["paris-dejeuner", "paris-diner"]
+unlock = 4
+
+[[level]]
+id = "berlin"
+city = "berlin"
+days = ["berlin-mittag", "berlin-nacht"]
+unlock = 4
+
+[[level]]
+id = "new-york"
+city = "new-york"
+days = ["ny-lunch", "ny-dinner"]
+unlock = 4
+
+# The sandbox and the daily shifts use this day as a template (the city and the hour change).
+[[day]]
+id = "free"
+city = "sandbox"
+start = "12:00"
+hours = 1.5
+date = "20260615"
+rain = 0.2
+heat = 1.0
+stars = [15, 26, 37]
+goal = [{ kind = "deliveries", n = 5, bonus = 3 }]

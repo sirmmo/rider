@@ -1,0 +1,9 @@
+# Rider's numbers, used as $name in the game's files (the simulator: --set name=value).
+orders_per_rider = 6.5    # orders a game hour for each rider in the city, at a demand of 1
+noshow = 0.06            # the chance nobody opens the door
+night_noshow = 0.1       # ... after nine in the evening
+base_pay = 2.1           # euros (a city's pay level multiplies every amount)
+per_km = 0.7
+bot_speed = 0.8          # computer riders, against a creaky bicycle's speed
+appetite = 1             # GlassBox: how fast hunger grows where people live
+appetite_kitchens = 0.3  # ... and around the kitchens

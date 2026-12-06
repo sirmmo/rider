@@ -1,0 +1,78 @@
+# Rider's events: the platform's boosts at the peaks, the rain, the algorithm's moods, a match on
+# television, what follows a no-show, the kindnesses. Texts in i18n/<lang>.toml under [msg].
+
+event lunch-boost
+    at 12:30
+    do surge set 0.5
+    do message msg.boost
+end
+
+event lunch-boost-over
+    at 13:45
+    do surge set 0
+    do message msg.boost_over
+end
+
+event dinner-boost
+    at 19:45
+    do surge set 0.6
+    do message msg.boost
+end
+
+event dinner-boost-over
+    at 21:15
+    do surge set 0
+    do message msg.boost_over
+end
+
+# The rain: people stay in (the engine raises demand), the platform adds its rain bonus.
+event rain-bonus
+    on rain
+    do message msg.rain_bonus
+end
+
+# The algorithm speaks, now and then. Nobody knows why.
+event algorithm
+    every 25 jitter 10
+    chance 0.6
+    do message msg.algo
+end
+
+# A match on television at a quarter to nine: pizzas.
+event match
+    at 20:45
+    chance 0.6
+    do demand mul 1.3
+    do spawn pizza 3
+    do message msg.match
+end
+
+event match-over
+    at 22:30
+    after match
+    do demand set 1
+end
+
+event late
+    on late
+    if order.late greater 8
+    do message msg.late_algo
+end
+
+event noshow
+    on noshow
+    do message msg.noshow_hint
+end
+
+event kindness
+    on leftover
+    if ctx.how is gift
+    do message msg.kindness
+end
+
+event tenth
+    on deliver
+    if rider.deliveries is 10
+    do bonus add 2 decima
+    do message msg.tenth
+end

@@ -1,0 +1,164 @@
+# The kinds of order. from: the kinds of place they come from (OpenRider's poiKind: pizzeria,
+# restaurant, sushi, asian, indian, kebab, burger, fast_food, sandwich, mexican, soup, cafe,
+# drinks, bar, ice_cream, bakery, pastry, supermarket, convenience, greengrocer, deli, florist,
+# drinks_shop, pharmacy, chemist). weight: how common (times the square root of the city's
+# places of those kinds). size: room in the bag (a backpack holds 3). heavy: slows the bicycle.
+# heat: quality lost a game minute (cooling, melting; an insulated bag keeps a third of it).
+# shake: how much bumps and cobbles spill it. fragile: how much a fall breaks it. prep: minutes
+# in the kitchen. due: slack minutes after it is ready, on top of the ride at a bicycle's pace
+# (board.ref_speed). extra: euros on top of
+# the base pay. glyph: its marker.
+
+[[kind]]
+id = "hot"
+from = ["restaurant", "indian", "kebab", "burger", "mexican", "fast_food", "sandwich"]
+weight = 10
+size = 1
+heat = 1.1
+shake = 0.3
+fragile = 0.2
+prep = [5, 12]
+due = 6
+curve = "meals"
+glyph = "bag"
+
+[[kind]]
+id = "pizza"
+from = ["pizzeria"]
+weight = 9
+size = 2
+heat = 1.0
+shake = 0.5
+fragile = 0.3
+prep = [5, 11]
+due = 6
+extra = 0.3
+curve = "meals"
+glyph = "slice"
+
+[[kind]]
+id = "sushi"
+from = ["sushi"]
+weight = 4
+size = 1
+heat = 0.4
+shake = 0.4
+fragile = 0.6
+prep = [6, 13]
+due = 7
+extra = 0.5
+curve = "meals"
+glyph = "bowl"
+
+[[kind]]
+id = "soup"
+from = ["asian", "soup"]
+weight = 5
+size = 1
+heat = 1.0
+shake = 1.6
+fragile = 0.4
+prep = [4, 10]
+due = 9
+curve = "meals"
+glyph = "bowl"
+
+[[kind]]
+id = "drinks"
+from = ["cafe", "drinks", "bar"]
+weight = 4
+size = 1
+heat = 0.6
+shake = 2.0
+fragile = 0.5
+prep = [3, 7]
+due = 7
+curve = "coffee"
+glyph = "cup"
+
+[[kind]]
+id = "frozen"
+from = ["ice_cream"]
+weight = 3
+size = 1
+heat = 2.2
+shake = 0.2
+fragile = 0.2
+prep = [3, 6]
+due = 7
+curve = "sweet"
+glyph = "snow"
+
+[[kind]]
+id = "pharmacy"
+from = ["pharmacy", "chemist"]
+weight = 2.5
+size = 0.5
+heat = 0
+shake = 0.1
+fragile = 0.1
+prep = [2, 5]
+due = 6
+extra = 1.2
+curve = "pharmacy"
+tip = 1.3
+glyph = "cross"
+
+[[kind]]
+id = "groceries"
+from = ["supermarket", "convenience", "greengrocer", "deli", "drinks_shop"]
+weight = 4
+size = 3
+heavy = 1
+heat = 0.1
+shake = 0.2
+fragile = 0.3
+prep = [6, 13]
+due = 18
+extra = 1.0
+curve = "shop"
+glyph = "bag"
+
+[[kind]]
+id = "bakery"
+from = ["bakery", "pastry"]
+weight = 3
+size = 1
+heat = 0.2
+shake = 0.6
+fragile = 0.9
+prep = [3, 8]
+due = 9
+curve = "coffee"
+glyph = "star"
+
+[[kind]]
+id = "flowers"
+from = ["florist"]
+weight = 1.5
+size = 2
+heat = 0
+shake = 0.6
+fragile = 1.6
+prep = [5, 12]
+due = 14
+extra = 0.8
+curve = "flowers"
+tip = 1.4
+glyph = "flower"
+
+[[kind]]
+id = "party"
+from = ["restaurant", "pizzeria", "supermarket"]
+weight = 0.5
+size = 6
+heavy = 1
+heat = 0.8
+shake = 0.5
+fragile = 0.4
+prep = [10, 16]
+due = 14
+extra = 6
+curve = "meals"
+tip = 1.5
+glyph = "star"

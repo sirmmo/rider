@@ -1,0 +1,12 @@
+# The districts' appetite (GlassBox, on a grid of 250 m districts). It grows where people live:
+# a "homes" unit in every district with doors, scaled by how many doors and by the meals' curve
+# of the hour (the engine sets each district's factor); a little around the kitchens too (the
+# smell of frying travels one district). It spreads to the next districts and fades. Each
+# delivery takes some away (board.appetite_take). New orders go to the doors where it is highest.
+unitRule homes
+    map Appetite out $appetite
+end
+
+unitRule kitchens
+    map Appetite out $appetite_kitchens radius 1
+end
