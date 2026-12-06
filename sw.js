@@ -18,10 +18,11 @@ const ENGINE = ['index.js', 'game.js', 'script.js', 'glassbox.js', 'toml.js', 'p
 const GAME = ['game.toml', 'params.toml', 'kinds.toml', 'kit.toml', 'career.toml', 'city.gbx', 'events.rdr', 'i18n/it.toml', 'i18n/en.toml'].map((f) => `game/${f}`);
 const CITIES = ['index', 'monterotondo-scalo', 'monterotondo', 'quarto-oggiaro', 'rogoredo', 'isola', 'bologna', 'milano', 'roma', 'paris', 'berlin', 'new-york'].map((c) => `cities/${c}.json`);
 const ACHIEVEMENTS = ['prima-consegna', 'primo-turno', 'tre-stelle', 'no-show', 'mangiato', 'condiviso', 'gentilezza', 'portici', 'nasone', 'vedovella',
-  'wallace', 'salita', 'ebike', 'cargo', 'pioggia', 'notturno', 'puntuale', 'cinque-stelle', 'online', 'new-york', 'sandbox', 'giro'].map((a) => `icons/achievements/${a}.png`);
+  'wallace', 'salita', 'ebike', 'cargo', 'pioggia', 'notturno', 'puntuale', 'cinque-stelle', 'online', 'new-york', 'sandbox', 'giro',
+  'ultimo-miglio'].map((a) => `icons/achievements/${a}.png`);
 const CORE = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'achievements.json',
-  'js/main.js', 'js/play.js', 'js/net.js', 'js/online.js', 'js/realtime.js', 'js/career.js', 'js/sound.js', 'js/achievements.js', 'js/install.js', 'js/wavedash.js',
+  'js/main.js', 'js/play.js', 'js/net.js', 'js/online.js', 'js/realtime.js', 'js/career.js', 'js/sound.js', 'js/achievements.js', 'js/install.js', 'js/wavedash.js', 'js/names.js',
   'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'data/world/world-110m.json',
   'vendor/openachievements/openachievements.js', 'vendor/openachievements/openachievements.wasm',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',

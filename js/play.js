@@ -3,12 +3,15 @@
 // the touch stick, tap-to-go), the phone with the platform's app (the board, my orders, the food
 // nobody fetched, the riders), the buttons that come up where something can be done (pick up,
 // deliver, drink at a fountain, a coffee while the phone charges, a puncture mended...), the
-// notifications and their chimes, the end.
+// notifications and their chimes, the end. By hand: when OpenRider's byHand() says a kitchen or a
+// door is sooner on foot (steps, passages, one-ways), the app suggests it; the bicycle is locked
+// where it stands (drawn there), the rider walks with the bag by the walking route, and walks
+// back to unlock it.
 import { createTimeline } from '../vendor/openrider/src/timeline.js';
-import { createRider, ride, crash } from '../vendor/openrider/src/rider.js';
+import { createRider, ride, crash, park, unpark } from '../vendor/openrider/src/rider.js';
 import { createTraffic, signalState } from '../vendor/openrider/src/traffic.js';
 import { createCityView, kindColour } from '../vendor/openrider/src/render.js';
-import { route, routeLine } from '../vendor/openrider/src/route.js';
+import { route, routeLine, byHand, HAND } from '../vendor/openrider/src/route.js';
 import { pointOn } from '../vendor/openrider/src/bundle.js';
 import { onPath } from '../vendor/openrider/src/bots.js';
 import { riderOf, visible, results } from '../vendor/openrider/src/shift.js';
@@ -16,6 +19,8 @@ import { money, kitOf, servicePrice } from '../vendor/openrider/src/economy.js';
 import { sunAt } from '../vendor/openrider/src/sun.js';
 import { F } from '../vendor/openrider/src/city.js';
 import { play, setRain } from './sound.js';
+import { botCount, botName as botNameOf } from './names.js';
+import { fmtSpeed } from './career.js';
 
 const $ = (s) => document.querySelector(s);
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
@@ -35,13 +40,18 @@ export function startShift(ctx) {
   const scooter = kit.profile === 'scooter';
   const profile = kit.profile === 'scooter' ? 'scooter' : kit.profile === 'cargo' ? 'cargo' : kit.profile === 'ebike' ? 'ebike' : 'bike';
   const dayOf = (id) => (id === ctx.day.id ? ctx.day : G.days.find((d) => d.id === id) || ctx.day);
-  const tl = createTimeline(W, { day: dayOf, lag: net.online ? 350 : 0 });
+  // The game speed: the start event's (the host's choice online, ctx.speed solo), tl.speed once
+  // the shift has begun. Everything that moves (my rider, the traffic, the lights, waits at a
+  // counter) runs by dt × speed, so the shift keeps to game time at any speed.
+  const tl = createTimeline(W, { day: dayOf, lag: net.online ? 350 : 0, speed: ctx.speed });
   const S = {
     ctx, tl, me, kit, alive: true, paused: false, msgsSeen: new Set(), lastBoard: new Set(), nav: null, auto: null, routeCache: null,
     toasts: 0, keys: new Set(), stick: null, lastPub: 0, lastSub: 0, lastHud: 0, lastAct: 0, lastNewOrder: 0, acted: null, busy: null,
     shared: 0, ach: ctx.ach || (() => {}), seenEdgeWarn: new Map(), carryKind: new Map(), readyTold: new Set(), fpSent: -1, fpOthers: new Map(), mismatch: 0,
     coveredRainM: 0, climbM: 0, powerbankUsed: false, fined: { ztl: false }, readyAt: performance.now(),
   };
+  /** When a wait of `ms` (at 1×) at a counter, a fountain, a door ends: shorter at a higher speed. */
+  S.until = (ms) => performance.now() + ms / tl.speed;
   // The rider, at the hub, with the career's body and kit.
   const startAt = city.hub;
   const rnd = mulberry(Number(String(ctx.day.id).length * 7919 + me));
@@ -70,7 +80,7 @@ export function startShift(ctx) {
   // Start: the solo host starts the shift; everyone's rider joins.
   if (!net.online || ctx.host) {
     net.start();
-    if (!ctx.joined) net.send('start', { seed: ctx.seed, day: ctx.day.id, bots: ctx.bots ?? 4, date: ctx.day.date, city: city.id, start: ctx.day.start, end: ctx.day.end });
+    if (!ctx.joined) net.send('start', { seed: ctx.seed, day: ctx.day.id, bots: ctx.bots ?? 4, date: ctx.day.date, city: city.id, start: ctx.day.start, end: ctx.day.end, speed: ctx.speed ?? 1 });
   }
   if (!title && !ctx.joined) net.send('rider', { name: career.name || t('ui.you'), color: career.color, rating: career.rating, stima: career.stima });
 
@@ -163,11 +173,12 @@ export function startShift(ctx) {
   }
   S.accept = accept;
   const nameOf = (seat) => { const st = view0(); const R = st && riderOf(st, seat); return R ? (R.bot && !R.human ? botName(R) : R.name) : t('ui.someone'); };
-  const botName = (R) => t(`bots.${(R.seat - 100) % 8}`);
+  const nBots = botCount(t);
+  const botName = (R) => botNameOf(t, R.seat, nBots);
   S.nameOf = nameOf;
-  function cycleNav() { const m = mine(); if (!m.length) return; const i = m.findIndex((o) => o.id === S.nav); S.nav = m[(i + 1) % m.length].id; S.routeCache = null; }
+  function cycleNav() { const m = mine(); if (!m.length) return; const i = m.findIndex((o) => o.id === S.nav); S.nav = m[(i + 1) % m.length].id; S.routeCache = null; S.footGoal = 'order'; }
   S.cycleNav = cycleNav;
-  S.setNav = (id) => { S.nav = id; S.auto = null; S.routeCache = null; };
+  S.setNav = (id) => { S.nav = id; S.auto = null; S.routeCache = null; S.footGoal = 'order'; };
 
   // ---- Notifications -------------------------------------------------------------------------
   function note(text, kind = '', head = null) {
@@ -199,15 +210,22 @@ export function startShift(ctx) {
     const sun = sunAt(city.b.center[0], city.b.center[1], st.date, clock);
     const rain = st.rain.now;
     const real = nowMs / 1000;
+    // The world's own time at this shift's speed: the rider, the traffic and the lights.
+    const sp = tl.speed; const dtg = dt * sp; const sim = real * sp;
     let ev = [];
     if (r && !S.paused && !st.over) {
       const input = inputNow(S, r, st);
-      ev = ride(r, dt, input, { scale: G.time.scale, rain, dark: sun.light < 0.35, signal: (e, d, dir) => signalState(e, d, dir, real), insulated: kit.insulated, heat: ctx.day.heat || 1, phone: kit.gear.has('phone') ? 0.6 : 1 });
+      // In steps of a tenth of a second at most (a slow frame at 3× would be a long jump); a
+      // turn round only once.
+      const n = Math.max(1, Math.ceil(dtg / 0.1 - 1e-9));
+      for (let i = 0; i < n; i++) {
+        ev.push(...ride(r, dtg / n, i ? { ...input, uturn: false } : input, { scale: G.time.scale, rain, dark: sun.light < 0.35, signal: (e, d, dir) => signalState(e, d, dir, sim), insulated: kit.insulated, heat: ctx.day.heat || 1, phone: kit.gear.has('phone') ? 0.6 : 1 }));
+      }
       for (const c of r.carry.values()) c.q = Math.min(c.q, 100);
     }
     if (!S.paused) {
       const focus = r || { x: view.cam.x, y: view.cam.y };
-      const tev = traffic.update(dt, focus, r && !st.over ? r : null, { now: real, rain });
+      const tev = traffic.update(dtg, focus, r && !st.over ? r : null, { now: sim, rain });
       if (r) for (const x of tev) {
         if (x.type === 'crash' && r.fallen === 0) { crash(r, x.with); ev.push({ type: 'fall', why: x.with }); }
         else if (x.type === 'honk' && near(x, r, 40)) play('honk');
@@ -230,9 +248,10 @@ export function startShift(ctx) {
     }
     for (const o of net.others()) {
       const R = riderOf(st, o.id);
-      riders.push({ x: o.x, y: o.y, hx: Math.cos(o.h || 0), hy: Math.sin(o.h || 0), color: o.color || R?.color, label: R?.name || o.name, fallen: o.f & 8, lights: !!(o.f & 4), cargo: !!(o.f & 32), bubble: S.bubbles?.get(o.id)?.until > real ? S.bubbles.get(o.id).text : null });
+      riders.push({ x: o.x, y: o.y, hx: Math.cos(o.h || 0), hy: Math.sin(o.h || 0), color: o.color || R?.color, label: R?.name || o.name, afoot: !!(o.f & 64), v: o.v, fallen: o.f & 8, lights: !!(o.f & 4), cargo: !!(o.f & 32), bubble: S.bubbles?.get(o.id)?.until > real ? S.bubbles.get(o.id).text : null });
     }
-    if (r) riders.push({ x: r.x, y: r.y, hx: r.hx, hy: r.hy, color: career.color, me: true, fallen: r.fallen > 0, lights: sun.light < 0.4 && kit.gear.has('lights'), cargo: kit.profile === 'cargo', bag: true, bubble: S.myBubble?.until > real ? S.myBubble.text : null });
+    if (r?.parked) riders.push({ x: r.parked.x, y: r.parked.y, hx: r.parked.hx, hy: r.parked.hy, parked: true, cargo: kit.profile === 'cargo', bag: false });
+    if (r) riders.push({ x: r.x, y: r.y, hx: r.hx, hy: r.hy, color: career.color, me: true, afoot: !!r.parked, v: r.v, fallen: r.fallen > 0, lights: sun.light < 0.4 && kit.gear.has('lights'), cargo: kit.profile === 'cargo', bag: true, bubble: S.myBubble?.until > real ? S.myBubble.text : null });
     // The route.
     let line = null;
     if (r && r.battery > 0) line = navLine(S, st);
@@ -240,7 +259,7 @@ export function startShift(ctx) {
     if (r) {
       const look = Math.min(30, r.v * 1.6);
       const tx = r.x + r.hx * look; const ty = r.y + r.hy * look;
-      const k = Math.min(1, dt * 3);
+      const k = Math.min(1, dt * 3 * sp);
       view.cam.x += (tx - view.cam.x) * k; view.cam.y += (ty - view.cam.y) * k;
       if (!S.userZoom) { const zt = (innerWidth < 760 ? 2.6 : 3) * (1 - Math.min(0.35, r.v / 40)); view.cam.z += (zt - view.cam.z) * Math.min(1, dt); }
     } else {
@@ -248,7 +267,7 @@ export function startShift(ctx) {
       view.cam.x = city.hub.x + Math.cos(ang) * 220; view.cam.y = city.hub.y + Math.sin(ang * 1.3) * 160;
     }
     const markers = r ? markersNow(S, st, real) : [];
-    const nearSig = r ? signals.filter((s) => Math.abs(s.x - r.x) < 160 && Math.abs(s.y - r.y) < 160).map((s) => ({ x: s.x, y: s.y, state: signalState(s.e, s.d, r.e === s.e.id ? r.dir : 1, real) })) : [];
+    const nearSig = r ? signals.filter((s) => Math.abs(s.x - r.x) < 160 && Math.abs(s.y - r.y) < 160).map((s) => ({ x: s.x, y: s.y, state: signalState(s.e, s.d, r.e === s.e.id ? r.dir : 1, sim) })) : [];
     view.draw({ cam: view.cam, riders, cars: traffic.cars, peds: traffic.peds, trams: traffic.trams, markers, route: line, light: sun.light, rain, now: real, signals: nearSig });
     setRain(title ? 0 : rain);
     if (!title) {
@@ -294,7 +313,7 @@ function inputNow(S, r, st) {
   if (S.auto && !S.stick && !k.size) {
     const rt = S.autoRoute && S.autoRoute.at > performance.now() - 700 ? S.autoRoute : null;
     let follow = null;
-    const routed = rt || (S.autoRoute = { at: performance.now(), r: route(S.ctx.city, { e: r.e, d: r.s }, S.auto, S.kit.profile === 'scooter' ? 'scooter' : 'bike', { dir: r.dir }) });
+    const routed = rt || (S.autoRoute = { at: performance.now(), r: route(S.ctx.city, { e: r.e, d: r.s }, S.auto, r.parked ? 'walk' : S.kit.profile === 'scooter' ? 'scooter' : 'bike', { dir: r.dir }) });
     if (routed.r) {
       const steps = routed.r.steps;
       const i = steps.findIndex((s) => s.e === r.e);
@@ -307,7 +326,7 @@ function inputNow(S, r, st) {
     const look = 3 + r.v * r.v / 9;
     for (const d of e.sig) {
       const ahead = r.dir > 0 ? d - r.s : r.s - d;
-      if (ahead > 0 && ahead < look && signalState(e, d, r.dir, performance.now() / 1000) !== 'green') return { brake: true, follow };
+      if (ahead > 0 && ahead < look && signalState(e, d, r.dir, performance.now() / 1000 * S.tl.speed) !== 'green') return { brake: true, follow };
     }
     return { throttle: 1, follow };
   }
@@ -342,7 +361,7 @@ function handleRide(S, ev, st, sun, rain) {
         if (!S.fined.ztl) { S.fined.ztl = true; net.send('spend', { item: 'fine-ztl' }); play('fine'); S.note(t('note.fine_ztl', { amount: price(S, 'fine-ztl') }), 'warn', t('note.fine_head')); }
         break;
       case 'wrongway': if (once('wrong', 25)) S.note(t('note.wrong_way'), 'warn'); break;
-      case 'walk': if (e.covered && rain > 0.3) { if (once('portico', 40)) S.note(t('note.portico_rain'), 'city'); } else if (once('walk', 40)) S.note(e.covered ? t('note.portico') : t('note.walk'), ''); break;
+      case 'walk': if (r.parked) break; if (e.covered && rain > 0.3) { if (once('portico', 40)) S.note(t('note.portico_rain'), 'city'); } else if (once('walk', 40)) S.note(e.covered ? t('note.portico') : t('note.walk'), ''); break;
       case 'rough': if (once('rough', 60) && r.carry.size) S.note(t('note.cobbles'), ''); break;
       case 'puncture': play('fall'); S.note(t('note.puncture'), 'warn'); break;
       case 'chain': S.note(t('note.chain'), 'warn'); break;
@@ -352,9 +371,9 @@ function handleRide(S, ev, st, sun, rain) {
   }
   // Achievements of the street: porticoes in the rain (Bologna), the climb (Monterotondo).
   const edge = city.E[r.e];
-  const moved = r.v * 0.016;
+  const moved = r.v * 0.016 * S.tl.speed;
   if (rain > 0.3 && edge.flags & F.COVERED) { S.coveredRainM += moved; if (S.coveredRainM > 300) S.ach('PORTICI'); }
-  if (edge.grade * r.dir > 0.05 && r.v > 2) { S.climbM += moved; if (S.climbM > 250) S.ach('SALITA'); }
+  if (edge.grade * r.dir > 0.05 && r.v > 2 && !r.parked) { S.climbM += moved; if (S.climbM > 250) S.ach('SALITA'); }
   if (r.battery <= 0 && !S.deadTold) { S.deadTold = true; S.note(t('note.phone_dead'), 'warn'); }
   if (r.battery > 0) S.deadTold = false;
   if (r.energy < 15 && !S.hungry) { S.hungry = true; S.note(t('note.hungry'), 'warn'); } else if (r.energy > 30) S.hungry = false;
@@ -459,6 +478,9 @@ function fingerprints(S) {
 function target(S, st) {
   const { ctx } = S;
   if (S.auto) return { at: S.auto, kind: 'auto' };
+  // On foot, once the order's errand is done: back to the bicycle.
+  const p = S.rider?.parked;
+  if (p && S.footGoal === 'bike') return { at: { e: p.e, d: p.s, x: p.x, y: p.y }, kind: 'bike' };
   const m = S.mine();
   if (!m.length) return null;
   let o = m.find((x) => x.id === S.nav);
@@ -471,10 +493,10 @@ function navLine(S, st) {
   const tg = target(S, st);
   if (!tg) { S.routeCache = null; return null; }
   const now = performance.now();
-  const key = `${tg.at.e}|${Math.round(tg.at.d)}`;
+  const key = `${tg.at.e}|${Math.round(tg.at.d)}|${r.parked ? 'foot' : 'ride'}`;
   const c = S.routeCache;
   if (!c || c.key !== key || now - c.at > 900 || (c.e !== r.e && now - c.at > 250)) {
-    const prof = S.kit.profile === 'scooter' ? 'scooter' : S.kit.profile === 'cargo' ? 'cargo' : 'bike';
+    const prof = r.parked ? 'walk' : S.kit.profile === 'scooter' ? 'scooter' : S.kit.profile === 'cargo' ? 'cargo' : 'bike';
     const rt = route(ctx.city, { e: r.e, d: r.s }, tg.at, prof, { dir: r.dir }) || route(ctx.city, { e: r.e, d: r.s }, tg.at, 'walk');
     S.routeCache = { key, at: now, e: r.e, line: rt ? routeLine(ctx.city, rt) : null, length: rt ? rt.length : null };
   }
@@ -515,6 +537,7 @@ function markersNow(S, st, real) {
   for (const b of city.bikeShops) if (Math.abs(b.x - r.x) < (broken ? 1200 : 200) && Math.abs(b.y - r.y) < (broken ? 1200 : 200)) out.push({ x: b.x, y: b.y, glyph: 'wrench', color: '#6c5a45', label: broken ? t('ui.bike_shop') : null });
   if (r.battery < 35) for (const p of city.pois) if ((p.kind === 'cafe' || p.kind === 'bar') && Math.abs(p.x - r.x) < 300 && Math.abs(p.y - r.y) < 300) out.push({ x: p.x, y: p.y, glyph: 'cup', color: '#7a4f30' });
   if (S.auto) out.push({ x: S.auto.x, y: S.auto.y, glyph: 'star', color: '#18a999', pulse: true });
+  if (r.parked) out.push({ x: r.parked.x, y: r.parked.y, pin: true, glyph: 'bike', color: '#f2b632', label: S.footGoal === 'bike' ? t('ui.your_bike') : null, pulse: S.footGoal === 'bike', big: S.footGoal === 'bike' });
   void R;
   return out;
 }
@@ -530,7 +553,7 @@ function publish(S, st, real, sun) {
   const { rider: r, ctx } = S;
   if (real - S.lastPub > 0.12) {
     S.lastPub = real;
-    const f = (r.walking ? 1 : 0) | (r.carry.size ? 2 : 0) | (sun.light < 0.4 && S.kit.gear.has('lights') ? 4 : 0) | (r.fallen > 0 ? 8 : 0) | (S.kit.profile === 'scooter' ? 16 : 0) | (S.kit.profile === 'cargo' ? 32 : 0);
+    const f = (r.walking ? 1 : 0) | (r.carry.size ? 2 : 0) | (sun.light < 0.4 && S.kit.gear.has('lights') ? 4 : 0) | (r.fallen > 0 ? 8 : 0) | (S.kit.profile === 'scooter' ? 16 : 0) | (S.kit.profile === 'cargo' ? 32 : 0) | (r.parked ? 64 : 0);
     ctx.net.publish({ x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, h: Math.round(Math.atan2(r.hy, r.hx) * 100) / 100, v: Math.round(r.v * 10) / 10, f });
   }
   if (real - S.lastSub > 2) { S.lastSub = real; ctx.net.subscribe({ x: Math.round(r.x), y: Math.round(r.y), r: 650 }); }
@@ -543,6 +566,7 @@ function hud(S, st, clock, sun, rain, overview) {
   const R = riderOf(st, me);
   const hh = Math.floor(clock / 3600) % 24; const mm = Math.floor(clock / 60) % 60;
   $('#h-clock').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  const sp = $('#h-speed'); sp.hidden = false; sp.textContent = fmtSpeed(S.tl.speed, ctx.lang); sp.title = t('ui.speed');
   const left = Math.max(0, Math.round((st.end - clock) / 60));
   $('#h-weather').textContent = `${rain > 0.3 ? t('ui.rain') : sun.light < 0.35 ? t('ui.night') : t('ui.clear')} · ${t('ui.left', { min: left })}`;
   if (R) {
@@ -691,38 +715,50 @@ function actions(S, st) {
     for (const o of S.mine()) {
       const poi = city.pois[o.from]; const door = city.addrs[o.to];
       if (o.status === 'taken' && near(r, poi.at, 24)) {
-        if (st.t >= o.ready) list.push({ label: t('act.pickup', { kind: t(`kind.${o.kind}`) }), cls: 'primary', fn: () => { net.send('pickup', { order: o.id }); r.carry.set(o.id, { kind: ctx.G.kinds.find((k) => k.id === o.kind), q: 100 }); play('accept'); S.routeCache = null; } });
+        if (st.t >= o.ready) list.push({ label: t('act.pickup', { kind: t(`kind.${o.kind}`) }), cls: 'primary', fn: () => { net.send('pickup', { order: o.id }); r.carry.set(o.id, { kind: ctx.G.kinds.find((k) => k.id === o.kind), q: 100 }); play('accept'); S.routeCache = null; if (r.parked) S.footGoal = 'bike'; } });
         else list.push({ label: t('act.wait', { min: Math.ceil((o.ready - st.t) / 60) }), fn: () => S.note(t('note.wait_kitchen'), '') });
       }
       if (o.status === 'picked' && near(r, door.at, 24)) {
         list.push({ label: t('act.deliver', { addr: address(ctx, door) }), cls: 'primary', fn: () => {
           const q = r.carry.get(o.id)?.q ?? 90;
-          const send = () => { net.send('deliver', { order: o.id, q: Math.round(q) }); r.carry.delete(o.id); S.routeCache = null; if (S.nav === o.id) S.nav = null; };
-          if (o.noShow) { play('bell'); S.busy = { label: t('act.ringing'), until: performance.now() + 6000, done: send }; } else send();
+          const send = () => { net.send('deliver', { order: o.id, q: Math.round(q) }); r.carry.delete(o.id); S.routeCache = null; if (S.nav === o.id) S.nav = null; if (r.parked) handDelivered(S); };
+          if (o.noShow) { play('bell'); S.busy = { label: t('act.ringing'), until: S.until(6000), done: send }; } else send();
         } });
       }
     }
     for (const f of city.fountains) if (near(r, f, 14) && r.water < 98) list.push({ label: t(f.local ? 'act.drink_local' : 'act.drink', { name: f.local ? localWater(ctx) : city.b.fountainWord }), fn: () => {
-      S.busy = { label: t('act.drinking'), until: performance.now() + 2500, done: () => { r.water = 100; r.energy = Math.min(100, r.energy + 3); play('water'); net.send('spend', { item: 'water' }); if (f.local && localAch(ctx)) S.ach(localAch(ctx)); } };
+      S.busy = { label: t('act.drinking'), until: S.until(2500), done: () => { r.water = 100; r.energy = Math.min(100, r.energy + 3); play('water'); net.send('spend', { item: 'water' }); if (f.local && localAch(ctx)) S.ach(localAch(ctx)); } };
     } });
     const cafe = city.pois.find((p) => (p.kind === 'cafe' || p.kind === 'bar') && near(r, p, 20));
     if (cafe && (r.battery < 70 || r.energy < 60 || (S.kit.profile === 'ebike' && r.ebat < 60))) {
-      list.push({ label: t('act.coffee', { amount: price(S, 'coffee') }), fn: () => { S.busy = { label: t('act.charging'), until: performance.now() + 5000, done: () => { r.battery = Math.min(100, r.battery + 35); r.energy = Math.min(100, r.energy + 6); net.send('spend', { item: 'coffee' }); if (S.kit.profile === 'ebike') r.ebat = Math.min(100, r.ebat + 50); } }; } });
+      list.push({ label: t('act.coffee', { amount: price(S, 'coffee') }), fn: () => { S.busy = { label: t('act.charging'), until: S.until(5000), done: () => { r.battery = Math.min(100, r.battery + 35); r.energy = Math.min(100, r.energy + 6); net.send('spend', { item: 'coffee' }); if (S.kit.profile === 'ebike') r.ebat = Math.min(100, r.ebat + 50); } }; } });
     }
     // A bottle of water from a café or a shop, where there is no fountain near.
     const shopW = r.water < 80 && !city.fountains.some((f) => near(r, f, 300)) && city.pois.find((p) => ['cafe', 'bar', 'supermarket', 'convenience'].includes(p.kind) && near(r, p, 20));
-    if (shopW) list.push({ label: t('act.bottle', { amount: price(S, 'bottle') }), fn: () => { S.busy = { label: t('act.drinking'), until: performance.now() + 2000, done: () => { r.water = 100; play('water'); net.send('spend', { item: 'bottle' }); } }; } });
+    if (shopW) list.push({ label: t('act.bottle', { amount: price(S, 'bottle') }), fn: () => { S.busy = { label: t('act.drinking'), until: S.until(2000), done: () => { r.water = 100; play('water'); net.send('spend', { item: 'bottle' }); } }; } });
     const snack = city.pois.find((p) => ['bakery', 'pastry', 'sandwich', 'fast_food', 'pizzeria', 'kebab'].includes(p.kind) && near(r, p, 18));
-    if (snack && r.energy < 70) list.push({ label: t('act.snack', { amount: price(S, 'snack') }), fn: () => { S.busy = { label: t('act.eating'), until: performance.now() + 3500, done: () => { r.energy = Math.min(100, r.energy + 28); play('eat'); net.send('spend', { item: 'snack' }); } }; } });
+    if (snack && r.energy < 70) list.push({ label: t('act.snack', { amount: price(S, 'snack') }), fn: () => { S.busy = { label: t('act.eating'), until: S.until(3500), done: () => { r.energy = Math.min(100, r.energy + 28); play('eat'); net.send('spend', { item: 'snack' }); } }; } });
     const shop = city.bikeShops.find((b) => near(r, b, 22));
     if (shop) {
-      if (r.flat) list.push({ label: shop.shop ? t('act.fix_puncture', { amount: price(S, 'puncture') }) : t('act.fix_station'), cls: 'primary', fn: () => { S.busy = { label: t('act.repairing'), until: performance.now() + 5000, done: () => { r.flat = false; if (shop.shop) net.send('spend', { item: 'puncture' }); S.note(t('note.fixed'), ''); } }; } });
-      if (shop.shop && r.cond < 80) list.push({ label: t('act.tuneup', { amount: price(S, 'tuneup') }), fn: () => { S.busy = { label: t('act.repairing'), until: performance.now() + 6000, done: () => { r.cond = 100; net.send('spend', { item: 'tuneup' }); } }; } });
+      if (r.flat) list.push({ label: shop.shop ? t('act.fix_puncture', { amount: price(S, 'puncture') }) : t('act.fix_station'), cls: 'primary', fn: () => { S.busy = { label: t('act.repairing'), until: S.until(5000), done: () => { r.flat = false; if (shop.shop) net.send('spend', { item: 'puncture' }); S.note(t('note.fixed'), ''); } }; } });
+      if (shop.shop && r.cond < 80) list.push({ label: t('act.tuneup', { amount: price(S, 'tuneup') }), fn: () => { S.busy = { label: t('act.repairing'), until: S.until(6000), done: () => { r.cond = 100; net.send('spend', { item: 'tuneup' }); } }; } });
     }
   }
+  // By hand: the app suggests walking when it is sooner; back by the bicycle, unlock it.
+  if (R && !S.busy) {
+    const h = handOffer(S, st);
+    if (h) {
+      const m = (x) => Math.max(1, Math.ceil(x / 60));
+      const ride = Number.isFinite(h.res.ride.there) ? t('act.by_hand_ride', { min: m(h.res.ride.there) }) : t('act.by_hand_noway');
+      list.push({ label: t(h.tg.kind === 'drop' ? 'act.by_hand' : 'act.by_hand_pickup', { walk: m(h.res.walk.there), ride }), cls: 'primary', fn: () => goOnFoot(S) });
+    }
+    if (r.parked && slow && near(r, r.parked, 12)) list.push({ label: t('act.unlock'), cls: S.footGoal === 'bike' ? 'primary' : '', fn: () => {
+      S.busy = { label: t('act.unlocking'), until: S.until(HAND.unlock / ctx.G.time.scale * 1000), done: () => { if (unpark(r, 15)) { S.footGoal = null; S.routeCache = null; S.autoRoute = null; play('accept'); } } };
+    } });
+  }
   // No bicycle shop near (small towns): a mechanic comes by, at a price.
-  if (r.flat && !S.busy && slow && !city.bikeShops.some((b) => near(r, b, 1500))) list.push({ label: t('act.mechanic', { amount: price(S, 'mechanic') }), fn: () => { S.busy = { label: t('act.mechanic_wait'), until: performance.now() + 12000, done: () => { r.flat = false; net.send('spend', { item: 'mechanic' }); S.note(t('note.fixed'), ''); } }; } });
-  if (r.flat && (ctx.career.stock?.patch || 0) > 0 && !S.busy) list.push({ label: t('act.patch', { n: ctx.career.stock.patch }), fn: () => { ctx.career.stock.patch--; S.busy = { label: t('act.repairing'), until: performance.now() + 8000, done: () => { r.flat = false; S.note(t('note.fixed'), ''); } }; } });
+  if (r.flat && !S.busy && slow && !city.bikeShops.some((b) => near(r, b, 1500))) list.push({ label: t('act.mechanic', { amount: price(S, 'mechanic') }), fn: () => { S.busy = { label: t('act.mechanic_wait'), until: S.until(12000), done: () => { r.flat = false; net.send('spend', { item: 'mechanic' }); S.note(t('note.fixed'), ''); } }; } });
+  if (r.flat && (ctx.career.stock?.patch || 0) > 0 && !S.busy) list.push({ label: t('act.patch', { n: ctx.career.stock.patch }), fn: () => { ctx.career.stock.patch--; S.busy = { label: t('act.repairing'), until: S.until(8000), done: () => { r.flat = false; S.note(t('note.fixed'), ''); } }; } });
   if (S.kit.gear.has('powerbank') && !S.powerbankUsed && r.battery < 35 && !S.busy) list.push({ label: t('act.powerbank'), fn: () => { S.powerbankUsed = true; r.battery = Math.min(100, r.battery + 45); } });
   if (r.deadEnd === 'end' && !S.busy) list.push({ label: t('act.turn_back'), fn: () => { r.dir = -r.dir; r.deadEnd = false; } });
   const sig = JSON.stringify(list.map((x) => x.label || x.progress));
@@ -735,6 +771,47 @@ function actions(S, st) {
     b.onclick = () => { const f = S.actFns[i]; if (f && f.fn) f.fn(); S.actSig = null; };
     box.append(b);
   });
+}
+
+// ---- By hand -------------------------------------------------------------------------------------
+
+const vehicle = (S) => ({ scooter: 'scooter', cargo: 'cargo', ebike: 'ebike' }[S.kit.profile] || 'bike');
+
+/** The app's suggestion to walk to the current kitchen or door, when OpenRider's byHand() says it is worth it (else null). */
+function handOffer(S, st) {
+  const { ctx, rider: r } = S;
+  if (!r || r.parked || r.battery <= 0 || S.auto || r.fallen > 0) return null;
+  const tg = target(S, st);
+  if (!tg || (tg.kind !== 'drop' && tg.kind !== 'pickup')) return null;
+  const dist = Math.hypot(tg.at.x - r.x, tg.at.y - r.y);
+  if (dist < 30 || dist > HAND.reach) return null;
+  const key = `${tg.o.id}|${tg.kind}|${r.e}|${r.dir}`;
+  const now = performance.now();
+  if (!S.hand || S.hand.key !== key || now - S.hand.at > 2500) {
+    S.hand = { key, at: now, tg, res: byHand(ctx.city, { e: r.e, d: r.s }, tg.at, vehicle(S), { scale: ctx.G.time.scale, dir: r.dir }) };
+    if (S.hand.res?.better && !S.handTold?.has(`${tg.o.id}|${tg.kind}`)) {
+      (S.handTold = S.handTold || new Set()).add(`${tg.o.id}|${tg.kind}`);
+      S.note(ctx.t('note.by_hand'), '');
+    }
+  }
+  return S.hand.res?.better ? S.hand : null;
+}
+
+/** Locks the bicycle here and goes on foot, with the bag, to the kitchen or the door. */
+function goOnFoot(S) {
+  const { ctx, rider: r } = S;
+  S.busy = { label: ctx.t('act.locking'), until: S.until(HAND.lock / ctx.G.time.scale * 1000), done: () => {
+    park(r); S.footGoal = 'order'; S.routeCache = null; S.autoRoute = null; S.hand = null; play('accept');
+  } };
+}
+
+/** A delivery by hand: counted for the career's "last mile on foot". */
+function handDelivered(S) {
+  const c = S.ctx.career;
+  S.footGoal = 'bike';
+  S.byHand = (S.byHand || 0) + 1;
+  c.byHand = (c.byHand || 0) + 1;
+  if (c.byHand >= 10) S.ach('ULTIMO_MIGLIO');
 }
 
 function localWater(ctx) { return ctx.t(`water.${ctx.city.id}`, {}, 0) === `water.${ctx.city.id}` ? ctx.city.b.fountainWord : ctx.t(`water.${ctx.city.id}`); }

@@ -155,6 +155,45 @@ export function routeLine(city, r) {
   return out;
 }
 
+// ---- By hand ------------------------------------------------------------------------------------
+
+/**
+ * Delivering by hand: the defaults of byHand(), in game seconds and metres. lock and unlock: the
+ * bicycle locked where it stands and unlocked on the way back; reach: the longest walk (as the
+ * walk route goes); minGain and minShare: walking must reach the door at least this much sooner
+ * (seconds, or a share of the ride's time) to be worth suggesting.
+ */
+export const HAND = { lock: 30, unlock: 20, reach: 400, minGain: 60, minShare: 0.25 };
+
+/**
+ * Should the rider at `from` {e, d} lock the bicycle and walk to `to` {e, d} (a kitchen, a door)?
+ * Compares the walk profile's way with the vehicle's (`prof`), in game seconds (route times, which
+ * are map seconds, times opts.scale: [time] scale): walking there counts the lock; the round
+ * trip counts the walk back to the bicycle and the unlock, against riding there and back to the
+ * same spot. Walking is `better` when it reaches the door sooner by HAND.minGain seconds or by
+ * HAND.minShare of the ride, its walk is within `reach`, and its round trip is no longer than the
+ * ride's. Pure and deterministic (the routes break ties alike everywhere). opts: { scale, dir (the
+ * way the rider faces), lock, unlock, reach, minGain, minShare }. Returns { better, gain, walk:
+ * { route, there, back, round }, ride: { route, there, back, round } } (Infinity where the vehicle
+ * cannot go), or null when there is no walking way at all.
+ */
+export function byHand(city, from, to, prof = 'bike', opts = {}) {
+  const o = { ...HAND, ...opts };
+  const k = opts.scale ?? 10;
+  const walk = route(city, from, to, 'walk');
+  if (!walk) return null;
+  const walkBack = route(city, to, from, 'walk');
+  const ride = route(city, from, to, prof, { dir: opts.dir });
+  const rideBack = ride ? route(city, to, from, prof) : null;
+  const W = { route: walk, there: o.lock + walk.time * k, back: (walkBack || walk).time * k };
+  W.round = W.there + W.back + o.unlock;
+  const R = { route: ride, there: ride ? ride.time * k : Infinity, back: rideBack ? rideBack.time * k : Infinity };
+  R.round = R.there + R.back;
+  const gain = R.there - W.there;
+  const better = walk.length <= o.reach && gain > 0 && (gain >= o.minGain || gain >= o.minShare * R.there) && W.round <= R.round;
+  return { better, gain, walk: W, ride: R };
+}
+
 /** Route length in metres between two places (each {e, d}), for pay: the bike's fastest way's length. */
 export function rideLength(city, a, b, prof = 'bike') {
   const r = route(city, a, b, prof);

@@ -18,16 +18,24 @@
 // loses quality with time (hot food cools, ice cream melts: an insulated bag helps), with shaking
 // (cobbles, potholes, speed; soup and drinks mind it most) and with falls (flowers mind those).
 //
+// On foot (park(), unpark()): the bicycle locked where it stands (r.parked: where), the rider walks
+// with the bag by the walk profile (route.js): steps, pedestrian streets, passages and porticoes,
+// either way along one-ways, never a red light to run nor a tram rail to catch; heavy groceries
+// slow the walk a little, soups and drinks shake less, the bicycle wears nothing. Back by the
+// bicycle, unpark() rides on from its spot.
+//
 // None of this is in the shared state: it is the rider's own (the commands carry what matters:
 // the delivery's quality). Random draws come from opts.random (Math.random by default).
 import { F } from './city.js';
 import { pointOn } from './bundle.js';
+import { edgeSpeed, PROFILES } from './route.js';
 
 export const BODY_DEFAULTS = {
   walk: 3.2, steps: 1.6, coast: 1.2, lateral: 2.6,
   energyMin: 0.18, energyKm: 3.2, waterMin: 0.4, waterKm: 1.4, batteryMin: 0.4, wetRate: 4, dryRate: 0.6, rainGear: 0.25,
   wearKm: 0.5, wearRough: 1.4, puncture: 1 / 4500, chain: 1 / 1800, rest: 0.18,
   shake: [0.03, 0.5, 1.2], heatMin: 0.6, insulation: 0.35, fall: 30, tramSlip: 0.12, tramSlipWet: 0.35,
+  footKm: 0.6, footShake: 0.35, footLoad: 0.03,
 };
 
 /** A rider at {e, d} on the city's streets with a kit (economy.js kitOf) and a body. */
@@ -40,7 +48,7 @@ export function createRider(city, kit, at, opts = {}) {
     cond: opts.cond ?? 90, flat: false, stop: 0, stopWhy: null, fallen: 0,
     carry: new Map(),             // order id -> { kind (game kind def), q }
     walking: false, wrong: false, covered: false, edgeKm: 0, odo: 0, standing: 0, deadEnd: false,
-    lastEdge: -1, preTurn: 0, auto: null, fx: [],
+    lastEdge: -1, preTurn: 0, auto: null, fx: [], parked: null,
   };
   place(r);
   return r;
@@ -50,6 +58,7 @@ const SCOOTER = (r) => r.kit.bike?.profile === 'scooter';
 
 /** May this rider's vehicle go along edge e in direction dir? (Bicycles may go the wrong way: they pay for it.) */
 export function mayRide(r, e, dir) {
+  if (r.parked) return edgeSpeed(PROFILES.walk, e, dir) > 0;
   if (SCOOTER(r)) return !(e.flags & (F.NOCAR | F.WALK)) && e.cls < 6 && !(e.flags & F.ONEWAY && dir < 0);
   if (e.flags & F.NOBIKE) return false;
   if (e.cls === 9 && r.kit.bike?.profile === 'cargo') return false;
@@ -95,9 +104,28 @@ function place(r) {
   const e = r.city.E[r.e];
   const p = pointOn(e, r.s, r.lat, r.dir);
   r.x = p.x; r.y = p.y; r.hx = p.hx; r.hy = p.hy;
-  r.walking = !SCOOTER(r) && !!(e.flags & F.WALK);
+  r.walking = !!r.parked || (!SCOOTER(r) && !!(e.flags & F.WALK));
   r.covered = !!(e.flags & F.COVERED);
-  r.wrong = SCOOTER(r) ? false : !!(e.flags & F.BIKE_ONEWAY) && r.dir < 0;
+  r.wrong = SCOOTER(r) || r.parked ? false : !!(e.flags & F.BIKE_ONEWAY) && r.dir < 0;
+}
+
+/** Locks the bicycle where the rider stands and goes on foot. Returns the parked spot. */
+export function park(r) {
+  if (r.parked) return r.parked;
+  r.parked = { e: r.e, s: r.s, dir: r.dir, lat: r.lat, x: r.x, y: r.y, hx: r.hx, hy: r.hy };
+  r.v = 0; r.deadEnd = false; r.preTurn = 0;
+  place(r);
+  return r.parked;
+}
+
+/** Back on the bicycle: the rider at its spot, facing as it was left. False when it is further than `reach` metres. */
+export function unpark(r, reach = 15) {
+  const p = r.parked;
+  if (!p) return true;
+  if (Math.hypot(p.x - r.x, p.y - r.y) > reach) return false;
+  r.e = p.e; r.s = p.s; r.dir = p.dir; r.lat = p.lat; r.v = 0; r.parked = null; r.lastEdge = -1;
+  place(r);
+  return true;
 }
 
 /** The speed the rider can hold here (m/s on the map). */
@@ -106,6 +134,11 @@ export function topSpeed(r, world = {}) {
   const b = r.kit.bike || { vmax: 9, climb: 6 };
   const B = r.body;
   if (r.fallen > 0 || r.stop > 0) return 0;
+  if (r.parked) {
+    // On foot: the walk profile's pace, heavy bags slowing it a little.
+    let heavy = 0; for (const c of r.carry.values()) heavy += (c.kind.heavy ? 1 : 0.15) * (c.kind.size || 1);
+    return Math.max(0.5, edgeSpeed(PROFILES.walk, e, r.dir) * Math.max(0.75, 1 - B.footLoad * heavy));
+  }
   if (r.walking) return e.cls === 9 ? B.steps : B.walk;
   let v = b.vmax;
   if (e.flags & F.CYCLE && !SCOOTER(r)) v *= 1.08;
@@ -182,7 +215,7 @@ export function ride(r, dt, input, world = {}) {
     const turnAng = Math.abs(Math.atan2(r.hx * pick.uy - r.hy * pick.ux, r.hx * pick.ux + r.hy * pick.uy));
     const ne = city.E[pick.e];
     // Tram rails across a turn: a slip, likelier in the rain and at speed.
-    if (!SCOOTER(r) && (ne.flags & F.TRAM || e.flags & F.TRAM) && turnAng > 0.6 && r.v > 4) {
+    if (!SCOOTER(r) && !r.parked && (ne.flags & F.TRAM || e.flags & F.TRAM) && turnAng > 0.6 && r.v > 4) {
       const p = (world.rain > 0.3 ? B.tramSlipWet : B.tramSlip) * Math.min(1, (r.v - 3) / 5);
       if (r.random() < p) { fall(r, ev, 'tram'); move = 0; }
     }
@@ -199,15 +232,15 @@ export function ride(r, dt, input, world = {}) {
     r.lastEdge = r.e;
     if (r.wrong) ev.push({ type: 'wrongway', e: r.e });
     if (r.walking) ev.push({ type: 'walk', e: r.e, covered: r.covered });
-    if (SCOOTER(r) && e.flags & F.ZTL) ev.push({ type: 'ztl', e: r.e });
+    if (SCOOTER(r) && !r.parked && e.flags & F.ZTL) ev.push({ type: 'ztl', e: r.e });
     if (e.rough && !r.walking) ev.push({ type: 'rough', e: r.e, level: e.rough });
   }
   // Tram rails along the street: crossing them at a slant (weaving across) can catch a wheel.
-  if (!SCOOTER(r) && input.lateral && e.flags & F.TRAM && Math.abs(r.lat - before) / Math.max(dt, 1e-3) > 1.8 && r.v > 4 && Math.sign(r.lat) * Math.sign(before) < 0) {
+  if (!SCOOTER(r) && !r.parked && input.lateral && e.flags & F.TRAM && Math.abs(r.lat - before) / Math.max(dt, 1e-3) > 1.8 && r.v > 4 && Math.sign(r.lat) * Math.sign(before) < 0) {
     if (r.random() < (world.rain > 0.3 ? B.tramSlipWet : B.tramSlip) * 0.6) fall(r, ev, 'tram');
   }
   // Signals passed.
-  if (world.signal && e.sig.length && moved > 0 && r.e === e0 && !r.walking) {
+  if (world.signal && e.sig.length && moved > 0 && r.e === e0 && !r.walking && !r.parked) {
     const lo = Math.min(s0, r.s); const hi = Math.max(s0, r.s);
     for (const d of e.sig) if (d > lo && d <= hi && world.signal(e, d, r.dir) === 'red' && r.v > 2.5) ev.push({ type: 'red', e: r.e, d });
     if (world.dark && !r.kit.gear?.has?.('lights')) for (const d of e.sig) if (d > lo && d <= hi) ev.push({ type: 'nolights', e: r.e, d });
@@ -218,25 +251,25 @@ export function ride(r, dt, input, world = {}) {
   r.odo += moved; r.edgeKm += km;
   const g = Math.max(0, e.grade * r.dir);
   const electric = r.kit.bike?.profile === 'ebike' && r.ebat > 0;
-  const motor = SCOOTER(r) ? 0.1 : electric ? 0.45 : 1;
+  const motor = r.parked ? B.footKm : SCOOTER(r) ? 0.1 : electric ? 0.45 : 1;
   const thirsty = r.water < 20 ? 1.8 : 1;
   const cold = r.wet > 60 && !r.kit.gear?.has?.('raingear') ? 1.3 : 1;
   r.energy = clamp(r.energy - (gmin * B.energyMin + km * B.energyKm * (1 + g * 10) * motor) * thirsty * cold);
   r.water = clamp(r.water - (gmin * B.waterMin * (world.heat || 1) + km * B.waterKm * motor));
   r.battery = clamp(r.battery - gmin * B.batteryMin * (r.kit.bike?.profile === 'scooter' ? 0.8 : 1) * (world.phone || 1));
-  if (electric) r.ebat = clamp(r.ebat - km / (r.kit.bike.range || 25) * 100);
+  if (electric && !r.parked) r.ebat = clamp(r.ebat - km / (r.kit.bike.range || 25) * 100);
   if (world.rain > 0.3 && !r.covered) r.wet = clamp(r.wet + world.rain * dt * B.wetRate * (r.kit.gear?.has?.('raingear') ? B.rainGear : 1));
   else r.wet = clamp(r.wet - dt * B.dryRate);
-  if (!SCOOTER(r)) r.cond = clamp(r.cond - km * (B.wearKm + B.wearRough * e.rough));
+  if (!SCOOTER(r) && !r.parked) r.cond = clamp(r.cond - km * (B.wearKm + B.wearRough * e.rough));
   if (r.v < 0.3 && r.fallen === 0) { r.standing += dt; if (r.standing > 3) r.energy = clamp(r.energy + B.rest * dt); } else r.standing = 0;
   // A puncture, a dropped chain.
-  if (moved > 0 && !r.flat && !r.walking && !SCOOTER(r)) {
+  if (moved > 0 && !r.flat && !r.walking && !r.parked && !SCOOTER(r)) {
     const pp = B.puncture * [1, 2.5, 5][e.rough] * (r.cond < 40 ? 2 : 1) * (r.kit.gear?.has?.('tyres') ? 0.4 : 1) * moved;
     if (r.random() < pp) { r.flat = true; ev.push({ type: 'puncture' }); }
     if (r.cond < 35 && r.random() < B.chain * moved) { r.stop = 3; r.stopWhy = 'chain'; ev.push({ type: 'chain' }); }
   }
   // The food: heat (or cold) lost with time, shaking with cobbles and speed.
-  const shake = (B.shake[e.rough] || 0) * (r.v / 9) ** 2 * dt * (SCOOTER(r) ? 0.6 : 1);
+  const shake = (B.shake[e.rough] || 0) * (r.v / 9) ** 2 * dt * (r.parked ? B.footShake : SCOOTER(r) ? 0.6 : 1);
   for (const c of r.carry.values()) {
     const heat = (c.kind.heat || 0) * gmin * B.heatMin * (world.insulated ? B.insulation : 1) * (world.rain > 0.3 && !world.insulated ? 1.3 : 1);
     c.q = Math.max(0, c.q - heat - shake * (c.kind.shake || 0) * 3);

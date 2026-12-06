@@ -95,6 +95,7 @@
         <label><span data-t="ui.city"></span> <select id="on-city"></select></label>
         <label><span data-t="ui.shift"></span> <select id="on-day"></select></label>
         <label><span data-t="ui.bots"></span> <select id="on-bots"><option>0</option><option>2</option><option selected>4</option><option>6</option></select></label>
+        <div class="speed-pick"><span data-t="ui.speed"></span> <div id="on-speed" class="seg" role="radiogroup"></div></div>
         <button id="on-create" class="primary" data-t="ui.create_room"></button>
         <h3 data-t="ui.join_room"></h3>
         <form id="on-join" class="row"><input id="on-code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="ABCDE"><button class="primary small" type="submit" data-t="ui.join"></button></form>
@@ -123,8 +124,10 @@
         <p id="brief-kit" class="note"></p>
         <div class="row start-row">
           <label class="seed"><span data-t="ui.bots"></span> <select id="brief-bots"><option>0</option><option>2</option><option selected>4</option><option>6</option></select></label>
+          <div class="seed speed-pick"><span data-t="ui.speed"></span> <div id="brief-speed" class="seg" role="radiogroup"></div></div>
           <button id="btn-start" class="primary" data-t="ui.start"></button>
         </div>
+        <p id="brief-speed-note" class="note small"></p>
         <p id="brief-data" class="note small"></p>
       </div>
     </div>
@@ -134,7 +137,7 @@
     <canvas id="city" class="city"></canvas>
     <div class="hud-top">
       <button id="btn-menu" class="icon" aria-label="Menu">≡</button>
-      <div class="clock"><b id="h-clock">12:00</b><span id="h-weather"></span></div>
+      <div class="clock"><b><span id="h-clock">12:00</span><span id="h-speed" class="speed-tag" hidden></span></b><span id="h-weather"></span></div>
       <div class="money"><b id="h-money">€0,00</b><span id="h-rating" class="rating"></span></div>
       <div class="meters">
         <div class="meter" title="Energia"><i class="m-energy"></i><span><b id="m-energy"></b></span></div>

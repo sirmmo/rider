@@ -13,6 +13,10 @@
    "id": "best_net",
    "name": "Best shift's earnings",
    "kind": "best"
+  },
+  {
+   "id": "by_hand",
+   "name": "Deliveries by hand"
   }
  ],
  "achievements": [
@@ -151,6 +155,14 @@
    "description": "Ride in all eleven cities.",
    "icon": "icons/achievements/giro.png",
    "secret": true
+  },
+  {
+   "id": "ULTIMO_MIGLIO",
+   "title": "The last mile on foot",
+   "description": "Deliver ten orders by hand, the bicycle locked down the street.",
+   "icon": "icons/achievements/ultimo-miglio.png",
+   "stat": "by_hand",
+   "threshold": 10
   }
  ]
 }

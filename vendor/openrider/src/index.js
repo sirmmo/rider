@@ -8,12 +8,12 @@
 export { loadGame, GameError, DEFAULTS } from './game.js';
 export { buildCity, bundleStats, poiKind, F, CLASSES, BUNDLE_VERSION } from './city.js';
 export { loadCity, pointOn, WIDTHS } from './bundle.js';
-export { route, routeLine, rideLength, edgeSpeed, PROFILES } from './route.js';
+export { route, routeLine, rideLength, edgeSpeed, PROFILES, byHand, HAND } from './route.js';
 export { makeWorld, generate, rates, curveAt } from './orders.js';
 export { deliveryPay, money, kitOf, itemsOf, canBuy, buy, servicePrice } from './economy.js';
 export { newShift, step, apply, finish, results, replay, riderOf, visible, fingerprint, OPS } from './shift.js';
-export { createTimeline, localRoom } from './timeline.js';
-export { createRider, ride, exits, choose, mayRide, topSpeed, crash, BODY_DEFAULTS } from './rider.js';
+export { createTimeline, localRoom, gameSpeed, MAX_SPEED } from './timeline.js';
+export { createRider, ride, exits, choose, mayRide, topSpeed, crash, park, unpark, BODY_DEFAULTS } from './rider.js';
 export { createTraffic, signalState } from './traffic.js';
 export { createCityView, kindColour, glyph, sky, PALETTE } from './render.js';
 export { sunAt } from './sun.js';

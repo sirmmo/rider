@@ -12,7 +12,7 @@ import { overpass, cityQuery, placeSearchQuery, placesFrom, boxAround, parseOsm 
 import { itemsOf, canBuy, buy, kitOf } from '../vendor/openrider/src/economy.js';
 import { startShift, fmtMoney } from './play.js';
 import { soloNet } from './net.js';
-import { loadCareer, saveCareer, openLevels, levelStars, afterShift, dailyShift, today, COLOURS } from './career.js';
+import { loadCareer, saveCareer, openLevels, levelStars, afterShift, dailyShift, today, COLOURS, speedOf, fmtSpeed } from './career.js';
 import { unlock, setSound, play } from './sound.js';
 import { trackAchievements } from './achievements.js';
 import { initOnline } from './online.js';
@@ -158,6 +158,28 @@ const hhmm = (s) => `${String(Math.floor(s / 3600) % 24).padStart(2, '0')}:${Str
 const cityName = (id) => (id === 'sandbox' ? app.sandboxCity?.city.name : cityInfo(id)?.name) || id;
 export function dayTitle(d) { return d.daily ? `${app.t('ui.daily')} · ${cityName(d.city)}` : app.t.has(`day.${d.id}`) ? app.t(`day.${d.id}`) : `${cityName(d.city)} ${hhmm(d.start)}`; }
 app.dayTitle = dayTitle;
+
+/**
+ * The game speed's buttons (1×, 1,5×, 2×, 3×: [time] speeds) in `box`, the career's last choice
+ * on; a pick is remembered in the career (this browser). Returns () => the speed picked.
+ */
+function speedPicker(box, onPick = () => {}) {
+  const { G } = app;
+  let cur = speedOf(G, app.career);
+  box.replaceChildren();
+  for (const x of G.time.speeds) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = fmtSpeed(x, app.lang);
+    b.setAttribute('role', 'radio'); b.dataset.speed = String(x);
+    const mark = () => { for (const y of box.children) { const on = y === b; y.classList.toggle('on', on); y.setAttribute('aria-checked', String(on)); } };
+    b.onclick = () => { cur = x; mark(); app.career.speed = x; saveCareer(app.career); onPick(x); };
+    if (x === cur) { b.classList.add('on'); b.setAttribute('aria-checked', 'true'); } else b.setAttribute('aria-checked', 'false');
+    box.append(b);
+  }
+  box.parentElement.hidden = G.time.speeds.length < 2;
+  return () => cur;
+}
+app.speedPicker = speedPicker;
+app.fmtSpeed = (x) => fmtSpeed(x, app.lang);
 const money = (x, cur = '€') => fmtMoney({ city: { currency: cur } }, x);
 
 // ---- Career ----------------------------------------------------------------------------------------
@@ -260,7 +282,10 @@ async function brief(day) {
   $('#brief-data').textContent = info ? t('ui.data_note', { date: (info.osm?.timestamp || '').slice(0, 10) }) : t('ui.data_note_live');
   const cv = $('#brief-map');
   cityThumbFor(cv, day.city);
-  $('#btn-start').onclick = () => playDay(day, { bots: Number($('#brief-bots').value) });
+  const speedNote = (x) => { $('#brief-speed-note').textContent = x === 1 ? '' : t('ui.speed_note', { min: Math.round((day.end - day.start) / app.G.time.scale / x / 60) }); };
+  const speed = speedPicker($('#brief-speed'), speedNote);
+  speedNote(speed());
+  $('#btn-start').onclick = () => playDay(day, { bots: Number($('#brief-bots').value), speed: speed() });
 }
 app.brief = brief;
 
@@ -276,7 +301,7 @@ export async function playDay(day, opts = {}) {
   $('#notes').replaceChildren(); $('#actions').replaceChildren(); $('#pause').hidden = true;
   const net = opts.net || soloNet();
   const ctx = {
-    G: app.G, W: entry.W, city: entry.city, day, net, career: app.career, t, lang: app.lang, palette: entry.palette, bots: opts.bots ?? 4,
+    G: app.G, W: entry.W, city: entry.city, day, net, career: app.career, t, lang: app.lang, palette: entry.palette, bots: opts.bots ?? 4, speed: opts.speed ?? 1,
     seed: opts.seed || `${day.id}|${Date.now() % 100000}`, host: opts.host, joined: opts.joined, free: day.city === 'sandbox' || day.daily,
     ach: (id) => app.ach.unlock(id),
     onEnd: (res, extra) => endShift(day, res, extra, entry),

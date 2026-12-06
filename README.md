@@ -37,6 +37,13 @@ Each a curated box of OpenStreetMap a couple of kilometres across (see [DATA.md]
   left and right to take the next turn and to move across the street), a touch stick (at each
   junction the street nearest its direction), or tap the map and the bike rides there by the
   app's route. **Collect** when ready, **Deliver** at the door.
+- **By hand:** when a kitchen or a door within 400 m is quicker on foot (a flight of steps, a
+  passage, back along a one-way street; for a scooter, a pedestrian quarter), the app says so and
+  shows both times. Lock the bike where you stand (it stays there, drawn on the map), walk with
+  the bag by the walking route (soups and drinks slosh less, heavy groceries slow you a little),
+  then walk back and unlock it. It is worth it when walking gets there a minute or a quarter
+  sooner and the round trip, lock and walk back included, is no longer than riding there and
+  back (OpenRider's `byHand()`). Ten deliveries by hand: *Ultimo miglio a piedi*.
 - **Kinds of order matter:** hot meals cool (an insulated bag keeps the heat), ice cream melts,
   soups and drinks spill on cobbles and over potholes, pizzas are bulky, groceries heavy, flowers
   fragile, pharmacy orders urgent, party orders need a big bag or a cargo bike.
@@ -65,7 +72,13 @@ Each a curated box of OpenStreetMap a couple of kilometres across (see [DATA.md]
   Milan's centre, Rome, Paris, Berlin and New York: two shifts a city, an hour and a half each
   (fifteen minutes of play), with goals the platform pays a bonus for and one to three stars.
   Plus **today's shift**, the same for everyone on a date.
-- **Online:** open a room (a city, a shift, how many computer riders), send the code or the link,
+- **Speed:** before a shift (career, today's, the free city) pick 1×, 1.5×, 2× or 3× (the
+  last choice is remembered): the whole shift runs that much faster, the clock, your bike, the
+  traffic and the computer riders alike, so at 2× it takes seven and a half minutes. Pay,
+  promised times, preparation, the body's needs and the stars are all in game time and do not
+  change. 3× is the cap: beyond it a bicycle crosses the screen too fast to steer at junctions
+  and stop at red lights. The HUD shows it next to the clock.
+- **Online:** open a room (a city, a shift, how many computer riders, the speed), send the code or the link,
   pick a name and a helmet colour. Everyone rides their own rider and sees the others in real
   time; everyone sees the same board, and whoever accepts an order first gets it; no-show meals
   can be shared between riders. 2 to 12 riders.
@@ -75,9 +88,11 @@ Each a curated box of OpenStreetMap a couple of kilometres across (see [DATA.md]
 On Lilienstern's game server, a **realtime room** (`wss://lilienstern.fantasymaps.org/rt`, see
 Lilienstern's `docs/REALTIME.md`): each browser simulates its own rider and publishes its
 position eight times a second on the room's state channel (relayed, never logged, filtered to the
-riders within 650 m); everything that moves money goes through the room's ordered events: the
-host's `start`, each person's `rider`, the server-arbitrated `claim` of an order (first come
-wins), `pickup`, `deliver` (with the food's quality), `leftover` (eat, share, gift), `spend`.
+riders within 650 m; a flag says when a rider is on foot, the bike locked); everything that
+moves money goes through the room's ordered events: the host's `start` (with the game speed the
+host chose, so every browser's clock runs alike), each person's `rider`, the server-arbitrated
+`claim` of an order (first come wins), `pickup`, `deliver` (with the food's quality), `leftover`
+(eat, share, gift), `spend`.
 Every browser runs the same deterministic shift (OpenRider's timeline) from the seed, the room's
 clock and those events, so all agree on the board, on who took what and on everyone's money; an
 event that arrives late rolls back and replays, and browsers compare fingerprints every minute of

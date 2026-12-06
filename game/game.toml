@@ -12,6 +12,10 @@ include = ["kinds.toml", "kit.toml", "career.toml"]
 [time]
 scale = 6         # game seconds a real second: an hour and a half's shift is fifteen minutes
 step = 12         # game seconds a step (two real seconds)
+speeds = [1, 1.5, 2, 3]   # the game speeds a player may pick for a shift: at 2 the shift takes
+                          # seven and a half minutes; pay, promises and stars are in game time and
+                          # do not change. 3 at most: beyond it a bicycle crosses the screen too fast
+                          # to steer at the junctions and to stop at a red light.
 
 [board]
 per_rider = $orders_per_rider     # orders an hour per rider, at a demand of 1

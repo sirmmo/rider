@@ -1,6 +1,7 @@
 // Online: riders sharing a city, through a realtime room on Lilienstern's server (js/realtime.js,
 // copied from Lilienstern's web/realtime/). Someone opens a room (a city, a shift, how many
-// computer riders) and gets a code and a link; friends join with either; everyone picks a name
+// computer riders, the game speed: in the room's settings, shown in the lobby, then in the start
+// event every browser's clock follows) and gets a code and a link; friends join with either; everyone picks a name
 // and a helmet colour; the host starts the shift. From then on each browser rides its own rider
 // and publishes where it is several times a second (the others see it, smoothed); the order board
 // is the same everywhere (the same seed, the same clock, the same ordered events); an order goes
@@ -9,6 +10,7 @@
 import { Realtime } from './realtime.js';
 import { onlineNet, serverUrl } from './net.js';
 import { COLOURS, saveCareer } from './career.js';
+import { gameSpeed } from '../vendor/openrider/src/timeline.js';
 
 const $ = (s) => document.querySelector(s);
 const GAME = 'rider';
@@ -47,6 +49,7 @@ export function initOnline(app) {
       $('#on-day').innerHTML = [...days.map((d) => `<option value="${esc(d.id)}">${esc(app.dayTitle(d))}</option>`), `<option value="free-lunch">${esc(t('ui.free_lunch'))}</option>`, `<option value="free-dinner">${esc(t('ui.free_dinner'))}</option>`].join('');
     };
     $('#on-city').onchange = fillDays; fillDays();
+    O.speed = app.speedPicker($('#on-speed'));
     $('#on-start').hidden = !!O.rt; $('#on-lobby').hidden = !O.rt;
     $('#on-create').onclick = create;
     $('#on-join').onsubmit = (ev) => { ev.preventDefault(); O.join($('#on-code').value); };
@@ -73,7 +76,7 @@ export function initOnline(app) {
     status(t('ui.connecting'));
     const dayId = $('#on-day').value; const city = $('#on-city').value;
     try {
-      O.rt = rtNew({ city, day: dayId, bots: Number($('#on-bots').value), seed: Math.random().toString(36).slice(2, 10), v: app.G.version });
+      O.rt = rtNew({ city, day: dayId, bots: Number($('#on-bots').value), speed: O.speed ? O.speed() : 1, seed: Math.random().toString(36).slice(2, 10), v: app.G.version });
       await O.rt.join('');
     } catch (e) { status(`${t('ui.no_server')} (${e.code || e.message})`); O.rt = null; return; }
     afterJoin();
@@ -114,7 +117,7 @@ export function initOnline(app) {
     const rt = O.rt; if (!rt || O.started) return;
     const m = rt.meta || {};
     const day = dayOf(m);
-    $('#on-what').textContent = `${app.dayTitle(day)} · ${t('ui.bots')}: ${m.bots ?? 0}`;
+    $('#on-what').textContent = `${app.dayTitle(day)} · ${t('ui.bots')}: ${m.bots ?? 0} · ${t('ui.speed')}: ${app.fmtSpeed(gameSpeed(m.speed))}`;
     const list = $('#on-peers'); list.replaceChildren();
     for (const p of rt.peers.values()) {
       if (!p.on) continue;
@@ -129,7 +132,7 @@ export function initOnline(app) {
   function start() {
     const rt = O.rt; const m = rt.meta || {};
     const day = dayOf(m);
-    rt.send('start', { seed: m.seed, day: day.id, bots: m.bots ?? 0, date: day.date, city: m.city, start: day.start, end: day.end });
+    rt.send('start', { seed: m.seed, day: day.id, bots: m.bots ?? 0, date: day.date, city: m.city, start: day.start, end: day.end, speed: gameSpeed(m.speed) });
   }
 
   async function begin(e, joinedLate) {
@@ -140,7 +143,7 @@ export function initOnline(app) {
     // The shift's own events (start included) reach the timeline through net.onEvent; my rider
     // joins it with a `rider` event, unless it already did (a reload: the room remembers).
     const already = O.events.some((x) => x.type === 'rider' && x.from === rt.you);
-    const s = await app.playDay(day, { net: O.net, joined: true, bots: e.data.bots });
+    const s = await app.playDay(day, { net: O.net, joined: true, bots: e.data.bots, speed: gameSpeed(e.data.speed) });
     if (!already) rt.send('rider', { name: c().name || t('ui.you'), color: c().color, rating: c().rating, stima: c().stima });
     void joinedLate; void s;
   }

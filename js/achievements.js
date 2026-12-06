@@ -7,7 +7,7 @@ const NY = 'new-york';
 
 /** What a finished shift earns: { unlock: [ids], add: {stat: n}, set: {stat: v} }. */
 export function earned(day, res, extra, city, career) {
-  const out = { unlock: [], add: { shifts: 1, deliveries: res.deliveries }, set: { best_net: res.net } };
+  const out = { unlock: [], add: { shifts: 1, deliveries: res.deliveries, by_hand: extra?.S?.byHand || 0 }, set: { best_net: res.net } };
   out.unlock.push('PRIMO_TURNO');
   if (res.stars >= 3) out.unlock.push('TRE_STELLE');
   if (res.stars >= 3 && (day.rainAt || day.flags?.rain)) out.unlock.push('PIOGGIA');
@@ -17,6 +17,7 @@ export function earned(day, res, extra, city, career) {
   if (extra?.S?.ctx?.net?.online) out.unlock.push('ONLINE');
   if (day.start >= 19.5 * 3600 && extra?.S?.kit?.gear?.has?.('lights')) out.unlock.push('NOTTURNO');
   if ((career?.cities || []).length >= 11) out.unlock.push('GIRO');
+  if ((career?.byHand || 0) >= 10) out.unlock.push('ULTIMO_MIGLIO');
   return out;
 }
 

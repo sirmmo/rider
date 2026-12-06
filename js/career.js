@@ -11,9 +11,18 @@ export function freshCareer() {
   return {
     v: 1, money: 0, owned: ['graziella', 'zaino'], stock: { patch: 0 }, kit: { bike: 'graziella', bag: 'zaino', owned: ['graziella', 'zaino'] },
     best: {}, rating: 4.6, stima: 0, cond: 85, shifts: 0, deliveries: 0, earned: 0, noShows: 0, shared: 0, given: 0, cities: [],
-    name: '', color: COLOURS[0], lang: null, sound: true, daily: null, seen: {},
+    name: '', color: COLOURS[0], lang: null, sound: true, daily: null, seen: {}, speed: 1, byHand: 0,
   };
 }
+
+/** The game speed to offer: the career's last choice when the game has it, else 1 (an old save has none). */
+export function speedOf(G, career) {
+  const s = Number(career?.speed);
+  return (G.time.speeds || [1]).includes(s) ? s : 1;
+}
+
+/** A game speed as the player reads it: 1×, 1,5× (Italian), 1.5× (English). */
+export const fmtSpeed = (x, lang = 'it') => `${String(x).replace('.', lang === 'it' ? ',' : '.')}×`;
 
 export function loadCareer() {
   try {

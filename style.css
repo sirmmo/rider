@@ -35,6 +35,8 @@ a { color: #6fe0d2; }
 .card h3 { margin: 0.2em 0 0.6em; }
 .card label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .card label > span { min-width: 7em; color: var(--dim); }
+.card .speed-pick { gap: 8px; margin: 6px 0 12px; }
+.card .speed-pick > span { min-width: 7em; color: var(--dim); }
 
 /* Title */
 #title { align-items: center; justify-content: center; }
@@ -103,6 +105,12 @@ a { color: #6fe0d2; }
 .goals li::before { content: '○ '; color: var(--app); }
 .goals li.done::before { content: '● '; }
 .start-row { margin-top: 14px; }
+.speed-pick { display: flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; padding: 0.35em 0.65em; background: #0d1316; font-size: 0.95rem; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--app); color: #fff; }
+.speed-tag { margin-left: 6px; font-size: 0.8rem; font-weight: 700; color: #0d1316; background: var(--money); border-radius: 5px; padding: 1px 4px; vertical-align: 3px; }
 
 /* Play */
 #play { background: #222; }
@@ -111,7 +119,7 @@ a { color: #6fe0d2; }
 .hud-top > * { pointer-events: auto; background: rgba(17,24,28,0.84); border-radius: 12px; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center; }
 .hud-top .icon { width: 42px; padding: 0; font-size: 1.3rem; border: none; }
 .clock b { font-size: 1.35rem; line-height: 1; }
-.clock span { font-size: 0.82rem; color: var(--dim); }
+.clock > span { font-size: 0.82rem; color: var(--dim); }
 .money b { font-size: 1.35rem; color: var(--money); line-height: 1; }
 .rating { font-size: 0.82rem; color: #ffe39a; }
 .meters { flex-direction: row !important; gap: 8px; align-items: center; }

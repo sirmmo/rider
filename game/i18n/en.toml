@@ -111,8 +111,12 @@ stars_need = "Stars: ★ {a} · ★★ {b} · ★★★ {c} net."
 kit_line = "Riding: {bike}, {bag} (room for {cap}), bicycle at {cond}%."
 data_note = "Streets and places: © OpenStreetMap contributors (ODbL), data of {date}."
 data_note_live = "Streets and places: © OpenStreetMap contributors (ODbL), downloaded now."
+speed = "Speed"
+speed_note = "About {min} minutes of play instead of 15. Pay, promised times and stars stay the same: they run on the shift's clock."
+your_bike = "Your bike"
 
 [note]
+by_hand = "Svelto: it's quicker on foot. Lock the bike and walk with the bag."
 new_order = "New order!"
 accepted = "Order accepted. The kitchen has been told."
 ready = "Ready to collect: {place}."
@@ -162,6 +166,13 @@ eat_head = "Enjoy your meal"
 gift_head = "A small kindness"
 
 [act]
+by_hand = "Deliver by hand · {walk} min (by bike {ride})"
+by_hand_pickup = "Collect on foot · {walk} min (by bike {ride})"
+by_hand_ride = "{min} min"
+by_hand_noway = "no way through"
+locking = "Locking the bike…"
+unlock = "Unlock the bike"
+unlocking = "Unlocking…"
 mechanic = "Call a mechanic ({amount})"
 mechanic_wait = "The mechanic is on the way…"
 bottle = "A bottle of water ({amount})"
@@ -262,14 +273,15 @@ flowers = ["Flowers for the lady sitting alone. Her eyes are still bright when y
 party = ["The party goes on in the square, with whoever passes."]
 
 [bots]
+# The computer riders' names, numbered from 0 with no gaps: seat 100 + i is called name i (counted
+# from this table, round again when there are more riders than names).
 0 = "Gianni"
 1 = "Aisha"
 2 = "Marek"
-3 = "Lucía"
-4 = "Tommaso"
-5 = "Sunil"
-6 = "Ada"
-7 = "Kofi"
+3 = "Tommaso"
+4 = "Sunil"
+5 = "Ada"
+6 = "Kofi"
 
 [cls]
 primary = "Main road"
@@ -485,6 +497,8 @@ SANDBOX.title = "Cartographer"
 SANDBOX.desc = "Import a place from OpenStreetMap."
 GIRO.title = "Grand tour"
 GIRO.desc = "Ride in all eleven cities."
+ULTIMO_MIGLIO.title = "The last mile on foot"
+ULTIMO_MIGLIO.desc = "Deliver ten orders by hand, the bike locked down the street."
 
 [help]
 html = """
@@ -502,6 +516,8 @@ html = """
 <h3>Controls</h3>
 <p><b>Keyboard:</b> <kbd>↑</kbd> pedal, <kbd>↓</kbd> brake (stopped: turn round), <kbd>←</kbd> <kbd>→</kbd> turn at the next junction and move across the street, <kbd>Space</kbd> the action offered, <kbd>Q</kbd> accept the nearest order, <kbd>N</kbd> navigate to the next order, <kbd>B</kbd> bell, <kbd>1</kbd>–<kbd>4</kbd> the tabs, <kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>Esc</kbd> pause.</p>
 <p><b>Touch:</b> the stick bottom left says where to go (at junctions it takes the street nearest that direction); or <b>tap the map</b> and the bike rides there by the app's route. Pinch to zoom.</p>
+<p><b>On foot:</b> when the door (or the kitchen) is quicker to reach on foot, up some steps, through a passage, back along a one-way street, the app suggests it and shows both times. Lock the bike where you are and walk with the bag (the app's line becomes the walking route: soups and drinks slosh less, heavy groceries slow you a little), then walk back and unlock it.</p>
+<p><b>Speed:</b> before a shift, pick 1×, 1.5×, 2× or 3×: the shift takes less time (at 2×, seven and a half minutes instead of fifteen) and everything is quicker, the clock, your bike, the traffic, the other riders. Pay, promised times and stars stay the same. Online, whoever opens the room picks it.</p>
 <p><b>Online:</b> open a room, send the link, choose a name and a helmet colour. Everyone sees the same orders; whoever accepts first gets them.</p>
 """
 

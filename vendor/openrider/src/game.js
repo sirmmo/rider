@@ -39,7 +39,7 @@ export const timeSecs = (x, d) => {
 
 /** The engine's defaults, which game.toml's tables override. */
 export const DEFAULTS = {
-  time: { scale: 10, step: 20 },
+  time: { scale: 10, step: 20, speeds: [1] },
   pay: { base: 2, perKm: 0.65, early: 1, tipChance: 0.3, tip: 1.8, peak: 0, rain: 0.8, noshow: 1, wait: 0.06, waitFree: 5, drop: 0 },
   rating: { start: 4.6, weight: 0.08, priority: 4.7, delay: 20, late: 4, onTime: 5, poor: 3.5, dropped: 2, min: 1, max: 5 },
   board: { perRider: 4, offer: 480, max: 14, minKm: 0.25, maxKm: 2.2, noshow: 0.06, nightNoshow: 0.1, rainDemand: 1.3, minRiders: 3 },
@@ -73,6 +73,10 @@ export async function loadGame(read, opts = {}) {
     languages: list(root.languages || ['en']), language: root.default_language || list(root.languages || ['en'])[0],
   };
   for (const k of Object.keys(DEFAULTS)) G[k] = { ...DEFAULTS[k], ...camelObj(table(k)) };
+  // The game speeds a player may pick for a shift (multipliers of [time] scale, see timeline.js).
+  if (!Array.isArray(G.time.speeds) || !G.time.speeds.length || !G.time.speeds.every((x) => typeof x === 'number' && x > 0 && x <= 8) || !G.time.speeds.includes(1)) {
+    errors.push('game.toml: [time] speeds: a list of numbers between 0 and 8, with 1 (the usual speed) among them');
+  }
   G.body = camelObj(table('body'));
   G.curves = { flat: FLAT };
   for (const [k, v] of Object.entries(table('curve'))) {

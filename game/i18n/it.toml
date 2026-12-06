@@ -111,8 +111,12 @@ stars_need = "Stelle: ★ {a} · ★★ {b} · ★★★ {c} di guadagno netto."
 kit_line = "In sella: {bike}, {bag} (posto per {cap}), bici al {cond}%."
 data_note = "Strade e locali: © i contributori di OpenStreetMap (ODbL), dati del {date}."
 data_note_live = "Strade e locali: © i contributori di OpenStreetMap (ODbL), scaricati adesso."
+speed = "Velocità"
+speed_note = "Circa {min} minuti di gioco invece di 15. Paga, tempi promessi e stelle non cambiano: contano sull'orologio del turno."
+your_bike = "La tua bici"
 
 [note]
+by_hand = "Svelto: a piedi fai prima. Leghi la bici e vai con lo zaino."
 new_order = "Nuovo ordine!"
 accepted = "Ordine accettato. Il ristorante è stato avvisato."
 ready = "Pronto da ritirare: {place}."
@@ -162,6 +166,13 @@ eat_head = "Buon appetito"
 gift_head = "Un piccolo gesto"
 
 [act]
+by_hand = "Consegna a piedi · {walk} min (in bici {ride})"
+by_hand_pickup = "Ritira a piedi · {walk} min (in bici {ride})"
+by_hand_ride = "{min} min"
+by_hand_noway = "non si passa"
+locking = "Leghi la bici…"
+unlock = "Riprendi la bici"
+unlocking = "Sleghi la bici…"
 mechanic = "Chiama un meccanico ({amount})"
 mechanic_wait = "Il meccanico sta arrivando…"
 bottle = "Una bottiglietta d'acqua ({amount})"
@@ -262,14 +273,15 @@ flowers = ["I fiori alla signora seduta da sola. Ha ancora gli occhi lucidi quan
 party = ["La festa continua in piazza, con chiunque passi."]
 
 [bots]
+# The computer riders' names, numbered from 0 with no gaps: seat 100 + i is called name i (counted
+# from this table, round again when there are more riders than names).
 0 = "Gianni"
 1 = "Aisha"
 2 = "Marek"
-3 = "Lucía"
-4 = "Tommaso"
-5 = "Sunil"
-6 = "Ada"
-7 = "Kofi"
+3 = "Tommaso"
+4 = "Sunil"
+5 = "Ada"
+6 = "Kofi"
 
 [cls]
 primary = "Strada principale"
@@ -485,6 +497,8 @@ SANDBOX.title = "Cartografo"
 SANDBOX.desc = "Importa un posto da OpenStreetMap."
 GIRO.title = "Il grande giro"
 GIRO.desc = "Pedala in tutte e undici le città."
+ULTIMO_MIGLIO.title = "Ultimo miglio a piedi"
+ULTIMO_MIGLIO.desc = "Consegna dieci ordini a piedi, con la bici legata in fondo alla strada."
 
 [help]
 html = """
@@ -502,6 +516,8 @@ html = """
 <h3>Comandi</h3>
 <p><b>Tastiera:</b> <kbd>↑</kbd> pedala, <kbd>↓</kbd> frena (da fermo: inversione), <kbd>←</kbd> <kbd>→</kbd> svolta al prossimo incrocio e spostati nella strada, <kbd>Spazio</kbd> l'azione proposta, <kbd>Q</kbd> accetta l'ordine più vicino, <kbd>N</kbd> naviga verso il prossimo ordine, <kbd>B</kbd> campanello, <kbd>1</kbd>–<kbd>4</kbd> le schede, <kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>Esc</kbd> pausa.</p>
 <p><b>Touch:</b> la levetta in basso a sinistra indica dove andare (agli incroci prende la strada più vicina alla direzione); oppure <b>tocca la mappa</b> e la bici ci va da sola per la strada dell'app. Pizzica per lo zoom.</p>
+<p><b>A piedi:</b> quando la porta (o il locale) si raggiunge prima a piedi, per una scalinata, un passaggio, un senso unico, l'app te lo propone e mostra i due tempi. Leghi la bici dove sei, vai con lo zaino (la linea del navigatore diventa il percorso a piedi: zuppe e bevande ballano meno, la spesa pesante rallenta un po'), poi torni alla bici e la riprendi.</p>
+<p><b>Velocità:</b> prima del turno scegli 1×, 1,5×, 2× o 3×: il turno dura meno (a 2× sette minuti e mezzo invece di quindici) e tutto va più svelto, l'orologio, la bici, il traffico, gli altri rider. Paga, tempi promessi e stelle non cambiano. Online la sceglie chi apre la stanza.</p>
 <p><b>Online:</b> apri una stanza, manda il link, scegli nome e colore del casco. Vedete tutti gli stessi ordini; chi accetta per primo li prende.</p>
 """
 

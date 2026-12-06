@@ -12,7 +12,9 @@
 //   const view = createCityView(canvas, city, { palette, font, credit })
 //   view.setSun({ az, alt })         the shadows (once a shift)
 //   view.draw(frame)                 frame: { cam: {x, y, z}, riders, cars, peds, trams, markers,
-//                                      route, light, rain, now, signals, me }
+//                                      route, light, rain, now, signals, me }; a rider: { x, y, hx, hy,
+//                                      color, label, me, fallen, lights, cargo, bag, bubble, afoot
+//                                      (walking, the bicycle parked), parked (a locked bicycle alone) }
 //   view.toWorld(cssX, cssY), view.toScreen(x, y), view.resize()
 //
 // The static picture is cut in square tiles at a few zoom levels, each drawn once into an
@@ -394,7 +396,7 @@ export function createCityView(canvas, city, opts = {}) {
       }
     }
     // Riders.
-    const riders = [...(fr.riders || [])].sort((a, c) => (a.me ? 1 : 0) - (c.me ? 1 : 0));
+    const riders = [...(fr.riders || [])].sort((a, c) => (a.me ? 2 : a.parked ? 0 : 1) - (c.me ? 2 : c.parked ? 0 : 1));
     for (const r of riders) { if (inView(r.x, r.y, 80)) drawRider(ctx, r, S(r.x, r.y), k, fr); }
     // Night: the sky's colour, then the lamps, windows and lights.
     const light = fr.light ?? 1;
@@ -462,6 +464,21 @@ export function createCityView(canvas, city, opts = {}) {
     const a = Math.atan2(-r.hy, r.hx);
     ctx.save(); ctx.translate(X, Y); ctx.rotate(a);
     if (r.fallen) ctx.rotate(1.2);
+    if (r.afoot) {
+      // On foot (the bicycle parked): shoulders, the bag held at the side, the helmet; legs a-stride.
+      // Drawn larger than a person is, as the bicycle is, so it reads at any zoom.
+      ctx.scale(2.4, 2.4);
+      const st2 = Math.sin((fr.now || 0) * 9 + X * 0.01) * 0.22 * s * Math.min(1, (r.v ?? 1.5) / 1.5);
+      ctx.fillStyle = 'rgba(20,20,20,0.22)'; ctx.beginPath(); ctx.ellipse(0.05 * s, 0.12 * s, 0.42 * s, 0.4 * s, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#2a2a2a'; rr(ctx, st2 - 0.12 * s, -0.24 * s, 0.24 * s, 0.13 * s, 0.06 * s); ctx.fill(); rr(ctx, -st2 - 0.12 * s, 0.11 * s, 0.24 * s, 0.13 * s, 0.06 * s); ctx.fill();
+      ctx.fillStyle = r.jacket || '#2f3a44'; ctx.beginPath(); ctx.ellipse(0, 0, 0.24 * s, 0.4 * s, 0, 0, 7); ctx.fill();
+      if (r.bag !== false) { ctx.fillStyle = r.bagColour || P.app; rr(ctx, -0.22 * s, 0.38 * s, 0.44 * s, 0.34 * s, 0.06 * s); ctx.fill(); }
+      ctx.fillStyle = r.color || '#e05a3a'; ctx.beginPath(); ctx.arc(0.06 * s, 0, 0.22 * s, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(0.12 * s, -0.08 * s, 0.07 * s, 0, 7); ctx.fill();
+      ctx.restore();
+      riderTags(ctx, r, X, Y, s);
+      return;
+    }
     ctx.fillStyle = 'rgba(20,20,20,0.25)'; ctx.beginPath(); ctx.ellipse(0.2 * s, 0.25 * s, 1.1 * s, 0.38 * s, 0, 0, 7); ctx.fill();
     // Wheels and frame.
     ctx.fillStyle = '#1e1e1e';
@@ -471,11 +488,24 @@ export function createCityView(canvas, city, opts = {}) {
     if (r.cargo) { ctx.fillStyle = '#6b5a45'; rr(ctx, 0.5 * s, -0.42 * s, 0.75 * s, 0.84 * s, 0.1 * s); ctx.fill(); }
     // Handlebar, the rider's shoulders and the bag.
     ctx.strokeStyle = '#333'; ctx.lineWidth = 0.1 * s; ctx.beginPath(); ctx.moveTo(0.48 * s, -0.36 * s); ctx.lineTo(0.48 * s, 0.36 * s); ctx.stroke();
+    if (r.parked) {
+      // A bicycle locked, nobody on it: the saddle and a lock on the back wheel.
+      ctx.fillStyle = '#2b2b2b'; rr(ctx, -0.32 * s, -0.12 * s, 0.34 * s, 0.24 * s, 0.1 * s); ctx.fill();
+      ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 0.09 * s; ctx.beginPath(); ctx.arc(-0.76 * s, 0, 0.2 * s, 0, 7); ctx.stroke();
+      ctx.restore();
+      riderTags(ctx, r, X, Y, s);
+      return;
+    }
     ctx.fillStyle = r.jacket || '#2f3a44'; ctx.beginPath(); ctx.ellipse(0, 0, 0.3 * s, 0.45 * s, 0, 0, 7); ctx.fill();
     if (r.bag !== false) { ctx.fillStyle = r.bagColour || P.app; rr(ctx, -0.62 * s, -0.36 * s, 0.5 * s, 0.72 * s, 0.07 * s); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(-0.45 * s, -0.08 * s, 0.16 * s, 0.16 * s); }
     ctx.fillStyle = r.color || '#e05a3a'; ctx.beginPath(); ctx.arc(0.16 * s, 0, 0.24 * s, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(0.22 * s, -0.08 * s, 0.08 * s, 0, 7); ctx.fill();
     ctx.restore();
+    riderTags(ctx, r, X, Y, s);
+  }
+
+  /** The ring round me, the name, the speech bubble. */
+  function riderTags(ctx, r, X, Y, s) {
     if (r.me) { ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2 * v.dpr; ctx.beginPath(); ctx.arc(X, Y, s * 1.35, 0, 7); ctx.stroke(); }
     if (r.label) {
       ctx.font = `700 ${11 * v.dpr}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
