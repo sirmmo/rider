@@ -104,7 +104,9 @@ async function showTitle() {
   // A city alive behind the logo: the career's furthest city, its computer riders at work.
   const ids = bundled();
   if (!ids.length) return;
-  const lastCity = [...app.G.levels].reverse().find((x) => L.includes(x.id) && ids.includes(x.city))?.city || ids[0];
+  // A lively centre behind the logo, a different one each day.
+  const lively = ['bologna', 'roma', 'milano', 'paris', 'berlin', 'new-york', 'isola'].filter((c) => ids.includes(c));
+  const lastCity = lively.length ? lively[new Date().getDate() % lively.length] : ids[0];
   try {
     const { city, W, palette } = await cityById(params.get('titlecity') || lastCity);
     if ($('#title').hidden || app.title) return;

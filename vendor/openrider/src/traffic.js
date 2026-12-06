@@ -4,7 +4,7 @@
 // sight and gone when far. Cars keep right (on two-way streets; one-way streets they take in the
 // middle), follow the one-ways, stop at red lights, queue behind each other and behind a rider
 // in their lane, and brake (and honk) for a rider coming the wrong way; a rider who runs into a
-// car falls. People step aside, and a rider going fast among them gets a warning.
+// car falls. Trams are scenery here: their danger is the rails (rider.js). People step aside, and a rider going fast among them gets a warning.
 //
 // It is each browser's own (not shared, not deterministic): opts.random draws.
 import { F } from './city.js';
@@ -168,10 +168,6 @@ export function createTraffic(city, opts = {}) {
       tr.x = (a[0] + b[0]) / 2; tr.y = (a[1] + b[1]) / 2;
       const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; tr.hx = (a[0] - b[0]) / l; tr.hy = (a[1] - b[1]) / l;
       tr.head = a; tr.tail = b;
-      if (rider && rider.fallen === 0 && !rider.walking) {
-        const dx = rider.x - tr.x; const dy = rider.y - tr.y;
-        if (rider.v > 3 && !(tr.hit > now) && Math.abs(dx * tr.hx + dy * tr.hy) < tr.len / 2 && Math.abs(-dx * tr.hy + dy * tr.hx) < 1.6 && tr.stop <= 0 && (tr.hit = now + 5)) ev.push({ type: 'crash', with: 'tram', x: tr.x, y: tr.y });
-      }
     }
     return ev;
   };
