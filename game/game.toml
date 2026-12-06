@@ -7,7 +7,7 @@ version = "0.1.0"
 languages = ["it", "en"]
 default_language = "it"
 scripts = ["city.gbx", "events.rdr"]
-include = ["kinds.toml", "kit.toml", "career.toml"]
+include = ["kinds.toml", "kit.toml", "career.toml", "arcade.toml"]
 
 [time]
 scale = 6         # game seconds a real second: an hour and a half's shift is fifteen minutes

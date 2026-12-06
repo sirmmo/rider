@@ -28,6 +28,13 @@
 //   pickup {order}  deliver {order, q}  drop {order}  leftover {order, how, to}  spend {item}
 //   leave                                 the person has gone: a computer rider takes over
 //   join {back: true}                     the person is back
+// In an arcade round (the start's `rules`, see arcade.js) also:
+//   here {x, y}                           where my rider is now (orders pop up near it)
+//   style {drift, hop, slip, shortcut, amber, pts}   what my riding earned since the last one
+//   claim {res: "steal:<id>:<n>"}         I rode through a rival: the order is mine (the n-th steal)
+//   relay {order, to}                     I hand the order I carry to a teammate
+//   deliver {order, q, perfect, hand}     a perfect stop at the door; delivered on foot
+// (a realistic shift ignores them, so its state never changes because of them).
 // Anything else (chat, emotes, fingerprints) is left to the game.
 import { newShift, step, apply, fingerprint } from './shift.js';
 
@@ -64,13 +71,23 @@ export function createTimeline(W, opts = {}) {
   const slotOf = (e) => Math.max(0, Math.floor(since(e.ts) / stepMs));
   const atOf = (e) => since(e.ts) / 1000 * W.G.time.scale;
 
+  const arcade = () => !!tl.st?.arcade;
   function commandOf(e) {
     const d = e.data || {};
     const at = atOf(e);
     switch (e.type) {
-      case 'rider': return { op: 'rider', faction: e.from, name: d.name, color: d.color, rating: d.rating, stima: d.stima, at };
-      case 'claim': { const m = /^order:(\d+)$/.exec(d.res || ''); return m ? { op: 'accept', faction: e.from, order: Number(m[1]), at } : null; }
-      case 'pickup': case 'deliver': case 'drop': return { op: e.type, faction: e.from, order: d.order, q: d.q, at };
+      case 'rider': return { op: 'rider', faction: e.from, name: d.name, color: d.color, rating: d.rating, stima: d.stima, team: d.team, at };
+      case 'claim': {
+        const m = /^order:(\d+)$/.exec(d.res || '');
+        if (m) return { op: 'accept', faction: e.from, order: Number(m[1]), at };
+        const s = arcade() && /^steal:(\d+):(\d+)$/.exec(d.res || '');
+        return s ? { op: 'steal', faction: e.from, order: Number(s[1]), gen: Number(s[2]), at } : null;
+      }
+      case 'pickup': case 'drop': return { op: e.type, faction: e.from, order: d.order, q: d.q, at };
+      case 'deliver': return arcade() ? { op: 'deliver', faction: e.from, order: d.order, q: d.q, perfect: d.perfect === true, hand: d.hand === true, at } : { op: e.type, faction: e.from, order: d.order, q: d.q, at };
+      case 'here': return arcade() ? { op: 'here', faction: e.from, x: d.x, y: d.y, at } : null;
+      case 'style': return arcade() ? { op: 'style', faction: e.from, drift: d.drift, hop: d.hop, slip: d.slip, shortcut: d.shortcut, amber: d.amber, pts: d.pts, at } : null;
+      case 'relay': return arcade() ? { op: 'relay', faction: e.from, order: d.order, to: d.to, at } : null;
       case 'leftover': return { op: 'leftover', faction: e.from, order: d.order, how: d.how, to: d.to, at };
       case 'spend': return { op: 'spend', faction: e.from, item: d.item, at };
       case 'leave': return { op: 'release', faction: e.from, at };
@@ -84,7 +101,7 @@ export function createTimeline(W, opts = {}) {
     tl.speed = gameSpeed(e.data.speed ?? opts.speed);
     tl.stepMs = stepMs / tl.speed; tl.scale = W.G.time.scale * tl.speed;
     const day = opts.day ? opts.day(e.data.day) : e.data.day;
-    tl.st = newShift(W, { seed: e.data.seed, day, bots: e.data.bots ?? 0, date: e.data.date, riders: [] });
+    tl.st = newShift(W, { seed: e.data.seed, day: e.data.rules?.mode === 'arcade' && e.data.end !== undefined && day ? { ...day, start: e.data.start ?? day.start, end: e.data.end } : day, bots: e.data.bots ?? 0, date: e.data.date, riders: [], rules: e.data.rules });
     tl.done = -1; tl.checkpoints = [{ k: -1, st: clone(tl.st) }];
   }
 

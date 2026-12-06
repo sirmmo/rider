@@ -1,0 +1,387 @@
+# Arcade rounds: the default way to play. A round is a few minutes of real time (secs) in a city,
+# at an hour of the day (start: the light, the sun) on a date; three objectives, a star each.
+# Objectives (OpenRider's arcade.js objectiveValue): deliveries, score, combo (the best combo),
+# kind (on-time deliveries of a kind of order: of = "pizza"...), ontime (deliveries, none late),
+# gift (a no-show's food given or shared), hand (delivered on foot), perfect (perfect stops),
+# hot (hot orders), fresh (waited for, fresh from the oven), special, stack (delivered with
+# another order in the bag), drift, hop, slip (slipstreams), shortcut (shortcuts found).
+# A city's rounds open with its level (career.toml's [[level]]); a level opens with round_unlock
+# stars in the level before. The arcade career is the same road as the realistic one, from the
+# hill town to New York.
+
+# The round's numbers (OpenRider's ARCADE_DEFAULTS; times in real seconds at speed 1). The feel_*
+# keys are Rider's own riding (js/arcade.js), not the engine's.
+[arcade]
+round = 180
+max_round = 300
+near = 160            # metres: new orders' kitchens around a rider
+min_near = 20
+drop_min = 60         # metres from the kitchen to the door, as the crow flies
+drop_max = 180
+per_rider = 3         # open orders kept around each rider
+life = 40             # seconds an order nobody takes stays
+hot_life = 28
+due_base = 24         # the promise: seconds after it is ready, plus per km
+due_per_km = 170
+almost = 0.35         # orders almost ready: wait a few seconds for a fresh-food bonus
+combo_window = 24     # seconds to the next pickup or delivery before the combo lapses
+combo_max = 9
+time_bonus = 5        # seconds added to the round by an on-time delivery
+time_bonus_relaxed = 8
+special = 0.09
+street = 3
+live = 3
+round_unlock = 4      # stars in the level before to open a city's rounds
+feel_accel = 1.7      # the bicycle's acceleration, braking, moving across the street, top speed
+feel_brake = 1.5
+feel_lateral = 1.8
+feel_speed = 1.4
+feel_walk = 1.7      # on foot through a pedestrian street: jogging with the bicycle
+feel_wrong = 0.85    # against a one-way (0.65 in a realistic shift)
+drift_boost = 1.18    # a drift's kick, for drift_for seconds
+drift_for = 1.2
+slip_boost = 1.22     # in a bus's or a tram's slipstream
+espresso_boost = 1.25 # a café on the way: espresso_for seconds faster
+espresso_for = 10
+fountain_for = 6
+
+[[round]]
+id = "monterotondo-scalo-1"
+city = "monterotondo-scalo"
+level = "monterotondo-scalo"
+start = "12:00"
+date = "20260505"
+rain = 0
+secs = 150
+objective = [{ kind = "deliveries", n = 3 }, { kind = "combo", n = 2 }, { kind = "score", n = 600 }]
+
+[[round]]
+id = "monterotondo-scalo-2"
+city = "monterotondo-scalo"
+level = "monterotondo-scalo"
+start = "19:30"
+date = "20260610"
+rain = 0
+secs = 150
+objective = [{ kind = "deliveries", n = 4 }, { kind = "hot", n = 2 }, { kind = "perfect", n = 1 }]
+
+[[round]]
+id = "monterotondo-scalo-3"
+city = "monterotondo-scalo"
+level = "monterotondo-scalo"
+start = "13:00"
+date = "20260612"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 5 }, { kind = "combo", n = 3 }, { kind = "score", n = 1200 }]
+
+[[round]]
+id = "monterotondo-1"
+city = "monterotondo"
+level = "monterotondo"
+start = "12:00"
+date = "20260512"
+rain = 0
+secs = 150
+objective = [{ kind = "deliveries", n = 3 }, { kind = "fresh", n = 1 }, { kind = "score", n = 700 }]
+
+[[round]]
+id = "monterotondo-2"
+city = "monterotondo"
+level = "monterotondo"
+start = "19:00"
+date = "20260618"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 4 }, { kind = "combo", n = 3 }, { kind = "hand", n = 1 }]
+
+[[round]]
+id = "monterotondo-3"
+city = "monterotondo"
+level = "monterotondo"
+start = "20:00"
+date = "20260620"
+rain = 0
+secs = 180
+objective = [{ kind = "kind", n = 3, of = "pizza" }, { kind = "ontime", n = 4 }, { kind = "score", n = 1400 }]
+
+[[round]]
+id = "quarto-oggiaro-1"
+city = "quarto-oggiaro"
+level = "quarto-oggiaro"
+start = "12:00"
+date = "20261021"
+rain = 0
+secs = 170
+objective = [{ kind = "deliveries", n = 4 }, { kind = "hot", n = 2 }, { kind = "score", n = 900 }]
+
+[[round]]
+id = "quarto-oggiaro-2"
+city = "quarto-oggiaro"
+level = "quarto-oggiaro"
+start = "19:00"
+date = "20261112"
+rain = 1
+secs = 180
+objective = [{ kind = "deliveries", n = 4 }, { kind = "gift", n = 1 }, { kind = "combo", n = 3 }]
+
+[[round]]
+id = "quarto-oggiaro-3"
+city = "quarto-oggiaro"
+level = "quarto-oggiaro"
+start = "20:00"
+date = "20261115"
+rain = 0
+secs = 180
+objective = [{ kind = "stack", n = 2 }, { kind = "perfect", n = 2 }, { kind = "score", n = 1600 }]
+
+[[round]]
+id = "rogoredo-1"
+city = "rogoredo"
+level = "rogoredo"
+start = "12:00"
+date = "20260915"
+rain = 0
+secs = 170
+objective = [{ kind = "deliveries", n = 4 }, { kind = "drift", n = 3 }, { kind = "score", n = 1000 }]
+
+[[round]]
+id = "rogoredo-2"
+city = "rogoredo"
+level = "rogoredo"
+start = "19:30"
+date = "20260920"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 5 }, { kind = "slip", n = 1 }, { kind = "combo", n = 4 }]
+
+[[round]]
+id = "rogoredo-3"
+city = "rogoredo"
+level = "rogoredo"
+start = "20:30"
+date = "20260922"
+rain = 0
+secs = 180
+objective = [{ kind = "special", n = 1 }, { kind = "ontime", n = 5 }, { kind = "score", n = 1800 }]
+
+[[round]]
+id = "isola-1"
+city = "isola"
+level = "isola"
+start = "12:30"
+date = "20260410"
+rain = 0
+secs = 170
+objective = [{ kind = "deliveries", n = 5 }, { kind = "fresh", n = 2 }, { kind = "score", n = 1200 }]
+
+[[round]]
+id = "isola-2"
+city = "isola"
+level = "isola"
+start = "19:00"
+date = "20260415"
+rain = 0
+secs = 180
+objective = [{ kind = "kind", n = 2, of = "drinks" }, { kind = "combo", n = 4 }, { kind = "hop", n = 3 }]
+
+[[round]]
+id = "isola-3"
+city = "isola"
+level = "isola"
+start = "20:30"
+date = "20260418"
+rain = 0
+secs = 200
+objective = [{ kind = "deliveries", n = 6 }, { kind = "stack", n = 3 }, { kind = "score", n = 2200 }]
+
+[[round]]
+id = "bologna-1"
+city = "bologna"
+level = "bologna"
+start = "12:30"
+date = "20261124"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 5 }, { kind = "hand", n = 2 }, { kind = "score", n = 1400 }]
+
+[[round]]
+id = "bologna-2"
+city = "bologna"
+level = "bologna"
+start = "19:30"
+date = "20261202"
+rain = 1
+secs = 180
+objective = [{ kind = "kind", n = 4, of = "pizza" }, { kind = "combo", n = 5 }, { kind = "perfect", n = 2 }]
+
+[[round]]
+id = "bologna-3"
+city = "bologna"
+level = "bologna"
+start = "20:00"
+date = "20261205"
+rain = 0
+secs = 200
+objective = [{ kind = "ontime", n = 6 }, { kind = "shortcut", n = 2 }, { kind = "score", n = 2600 }]
+
+[[round]]
+id = "milano-1"
+city = "milano"
+level = "milano"
+start = "12:30"
+date = "20260318"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 5 }, { kind = "hot", n = 3 }, { kind = "score", n = 1500 }]
+
+[[round]]
+id = "milano-2"
+city = "milano"
+level = "milano"
+start = "20:00"
+date = "20260320"
+rain = 0
+secs = 180
+objective = [{ kind = "slip", n = 2 }, { kind = "combo", n = 5 }, { kind = "stack", n = 2 }]
+
+[[round]]
+id = "milano-3"
+city = "milano"
+level = "milano"
+start = "21:00"
+date = "20260322"
+rain = 1
+secs = 200
+objective = [{ kind = "deliveries", n = 7 }, { kind = "special", n = 1 }, { kind = "score", n = 2800 }]
+
+[[round]]
+id = "roma-1"
+city = "roma"
+level = "roma"
+start = "13:00"
+date = "20260812"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 5 }, { kind = "fresh", n = 2 }, { kind = "score", n = 1600 }]
+
+[[round]]
+id = "roma-2"
+city = "roma"
+level = "roma"
+start = "20:30"
+date = "20260820"
+rain = 0
+secs = 180
+objective = [{ kind = "kind", n = 4, of = "pizza" }, { kind = "gift", n = 1 }, { kind = "combo", n = 5 }]
+
+[[round]]
+id = "roma-3"
+city = "roma"
+level = "roma"
+start = "21:00"
+date = "20260822"
+rain = 0
+secs = 200
+objective = [{ kind = "ontime", n = 6 }, { kind = "drift", n = 6 }, { kind = "score", n = 3000 }]
+
+[[round]]
+id = "paris-1"
+city = "paris"
+level = "paris"
+start = "12:30"
+date = "20260505"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 6 }, { kind = "kind", n = 2, of = "bakery" }, { kind = "score", n = 1800 }]
+
+[[round]]
+id = "paris-2"
+city = "paris"
+level = "paris"
+start = "20:00"
+date = "20260508"
+rain = 1
+secs = 190
+objective = [{ kind = "perfect", n = 3 }, { kind = "combo", n = 6 }, { kind = "hop", n = 4 }]
+
+[[round]]
+id = "paris-3"
+city = "paris"
+level = "paris"
+start = "21:00"
+date = "20260510"
+rain = 0
+secs = 200
+objective = [{ kind = "deliveries", n = 7 }, { kind = "stack", n = 3 }, { kind = "score", n = 3200 }]
+
+[[round]]
+id = "berlin-1"
+city = "berlin"
+level = "berlin"
+start = "12:30"
+date = "20260620"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 6 }, { kind = "slip", n = 2 }, { kind = "score", n = 1900 }]
+
+[[round]]
+id = "berlin-2"
+city = "berlin"
+level = "berlin"
+start = "21:00"
+date = "20260622"
+rain = 0
+secs = 190
+objective = [{ kind = "hot", n = 4 }, { kind = "combo", n = 6 }, { kind = "special", n = 1 }]
+
+[[round]]
+id = "berlin-3"
+city = "berlin"
+level = "berlin"
+start = "22:00"
+date = "20260624"
+rain = 0
+secs = 200
+objective = [{ kind = "ontime", n = 7 }, { kind = "drift", n = 8 }, { kind = "score", n = 3400 }]
+
+[[round]]
+id = "new-york-1"
+city = "new-york"
+level = "new-york"
+start = "12:30"
+date = "20261008"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 6 }, { kind = "hot", n = 3 }, { kind = "score", n = 2000 }]
+
+[[round]]
+id = "new-york-2"
+city = "new-york"
+level = "new-york"
+start = "19:30"
+date = "20261010"
+rain = 0
+secs = 190
+objective = [{ kind = "kind", n = 3, of = "pizza" }, { kind = "combo", n = 6 }, { kind = "perfect", n = 3 }]
+
+[[round]]
+id = "new-york-3"
+city = "new-york"
+level = "new-york"
+start = "23:00"
+date = "20261012"
+rain = 0
+secs = 210
+objective = [{ kind = "deliveries", n = 8 }, { kind = "special", n = 1 }, { kind = "score", n = 3800 }]
+
+# The day's challenge and the sandbox use this round as a template (the city and the hour change).
+[[round]]
+id = "free-round"
+city = "sandbox"
+level = ""
+start = "19:30"
+date = "20260615"
+rain = 0
+secs = 180
+objective = [{ kind = "deliveries", n = 6 }, { kind = "combo", n = 4 }, { kind = "score", n = 2500 }]

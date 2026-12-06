@@ -24,6 +24,17 @@
 // slow the walk a little, soups and drinks shake less, the bicycle wears nothing. Back by the
 // bicycle, unpark() rides on from its spot.
 //
+// Arcade riding (all off unless the world names it, so a realistic shift rides as it always has):
+// world.feel scales the bicycle's acceleration, braking, moving across the street and the pace on
+// foot (feel.walk: a rider jogging with the bicycle through a pedestrian street) and against a
+// one-way (feel.wrong, 0.65 otherwise); world.boost
+// (an espresso, a slipstream, a drift's kick) multiplies the top speed and the acceleration;
+// world.skill.drift lets a committed turn at speed keep its pace (a `drift` event) instead of
+// scrubbing it; world.skill.hop and input.hop lift the bicycle for a moment (r.air: over cobbles
+// without shaking, over tram rails without catching a wheel, past a car's bumper: a `hop` event);
+// world.amber reports amber lights run (`amber`); world.closed (a Set of edge ids: a market, the
+// roadworks) is walked, unless hopped.
+//
 // None of this is in the shared state: it is the rider's own (the commands carry what matters:
 // the delivery's quality). Random draws come from opts.random (Math.random by default).
 import { F } from './city.js';
@@ -137,9 +148,9 @@ export function topSpeed(r, world = {}) {
   if (r.parked) {
     // On foot: the walk profile's pace, heavy bags slowing it a little.
     let heavy = 0; for (const c of r.carry.values()) heavy += (c.kind.heavy ? 1 : 0.15) * (c.kind.size || 1);
-    return Math.max(0.5, edgeSpeed(PROFILES.walk, e, r.dir) * Math.max(0.75, 1 - B.footLoad * heavy));
+    return Math.max(0.5, edgeSpeed(PROFILES.walk, e, r.dir) * Math.max(0.75, 1 - B.footLoad * heavy)) * (world.feel?.walk || 1);
   }
-  if (r.walking) return e.cls === 9 ? B.steps : B.walk;
+  if (r.walking) return (e.cls === 9 ? B.steps : B.walk) * (world.feel?.walk || 1);
   let v = b.vmax;
   if (e.flags & F.CYCLE && !SCOOTER(r)) v *= 1.08;
   v *= (SCOOTER(r) ? [1, 0.9, 0.75] : [1, 0.85, 0.68])[e.rough];
@@ -149,12 +160,14 @@ export function topSpeed(r, world = {}) {
   if (g > 0) v *= Math.max(0.35, 1 - climb * g); else v *= Math.min(1.25, 1 - g * 1.5);
   if (b.profile === 'ebike' && r.ebat <= 0) v *= 0.8;   // a heavy bicycle without its motor
   if (r.flat) v *= 0.45;
-  if (r.wrong) v *= 0.65;
+  if (r.wrong) v *= world.feel?.wrong ?? 0.65;
   if (r.energy < 15) v *= 0.72; else if (r.energy < 30) v *= 0.9;
   if (r.water < 15) v *= 0.85;
   let load = 0; for (const c of r.carry.values()) load += (c.kind.heavy ? 3 : 0.5) * (c.kind.size || 1);
   if (!SCOOTER(r)) v *= Math.max(0.72, 1 - 0.012 * load / (b.profile === 'cargo' ? 3 : 1));
   if (world.rain > 0.3 && !r.covered) v *= 0.94;
+  if (world.closed?.has(r.e) && !(r.air > 0)) v = Math.min(v, B.walk * (world.feel?.walk || 1));
+  if (world.boost) v *= world.boost;
   return v;
 }
 
@@ -171,6 +184,11 @@ export function ride(r, dt, input, world = {}) {
   if (r.fallen > 0) { r.fallen = Math.max(0, r.fallen - dt); r.v = 0; }
   if (r.stop > 0) { r.stop = Math.max(0, r.stop - dt); r.v = 0; if (!r.stop) { ev.push({ type: 'fixed', what: r.stopWhy }); r.stopWhy = null; } }
   let e = city.E[r.e];
+  // A hop: a moment in the air.
+  if (r.air > 0) r.air = Math.max(0, r.air - dt);
+  if (r.hopCd > 0) r.hopCd = Math.max(0, r.hopCd - dt);
+  if (input.hop && world.skill?.hop && !r.parked && !r.walking && r.fallen === 0 && r.v > 2.5 && !(r.hopCd > 0)) { r.air = 0.45; r.hopCd = 0.9; ev.push({ type: 'hop', v: r.v }); }
+  const feel = world.feel || null;
   // Throttle and brake, along the street.
   let throttle = input.throttle || 0;
   let brake = !!input.brake;
@@ -185,15 +203,15 @@ export function ride(r, dt, input, world = {}) {
   if (brake && r.v < 0.4 && input.uturn) { r.dir = -r.dir; place(r); ev.push({ type: 'uturn' }); brake = false; }
   const vmax = topSpeed(r, world) * (throttle > 0 ? Math.max(0.35, throttle) : 1);
   const b = r.kit.bike || { accel: 2.2, brake: 6 };
-  if (brake) r.v = Math.max(0, r.v - (b.brake || 6) * (world.rain > 0.3 ? 0.7 : 1) * dt);
-  else if (throttle > 0 && r.v < vmax) r.v = Math.min(vmax, r.v + (b.accel || 2.2) * (r.walking ? 2 : 1) * dt);
+  if (brake) r.v = Math.max(0, r.v - (b.brake || 6) * (world.rain > 0.3 ? 0.7 : 1) * (feel ? feel.brake : 1) * dt);
+  else if (throttle > 0 && r.v < vmax) r.v = Math.min(vmax, r.v + (b.accel || 2.2) * (r.walking ? 2 : 1) * (feel ? feel.accel : 1) * (world.boost || 1) * dt);
   else if (r.v > vmax) r.v = Math.max(vmax, r.v - Math.max(B.coast, 3) * dt);
   else if (throttle === 0) r.v = Math.max(0, r.v - B.coast * dt);
   // Across the street: keep right, or where the keys say.
   const halfW = Math.max(0.6, e.width / 2 - 0.6);
   const keep = r.walking ? 0 : Math.min(halfW, e.width * 0.24);
   const lt = input.lateral ? Math.sign(input.lateral) * halfW : keep;
-  const dl = lt - r.lat; const step = B.lateral * dt * (input.lateral ? 1 : 0.5);
+  const dl = lt - r.lat; const step = B.lateral * dt * (input.lateral ? 1 : 0.5) * (feel ? feel.lateral : 1);
   const before = r.lat;
   r.lat += Math.abs(dl) < step ? dl : Math.sign(dl) * step;
   r.lat = Math.max(-halfW, Math.min(halfW, r.lat));
@@ -215,11 +233,14 @@ export function ride(r, dt, input, world = {}) {
     const turnAng = Math.abs(Math.atan2(r.hx * pick.uy - r.hy * pick.ux, r.hx * pick.ux + r.hy * pick.uy));
     const ne = city.E[pick.e];
     // Tram rails across a turn: a slip, likelier in the rain and at speed.
-    if (!SCOOTER(r) && !r.parked && (ne.flags & F.TRAM || e.flags & F.TRAM) && turnAng > 0.6 && r.v > 4) {
+    if (!SCOOTER(r) && !r.parked && !(r.air > 0) && (ne.flags & F.TRAM || e.flags & F.TRAM) && turnAng > 0.6 && r.v > 4) {
       const p = (world.rain > 0.3 ? B.tramSlipWet : B.tramSlip) * Math.min(1, (r.v - 3) / 5);
       if (r.random() < p) { fall(r, ev, 'tram'); move = 0; }
     }
-    if (turnAng > 1.2 && r.v > 7) r.v *= 0.8;   // a sharp turn slows you down
+    // A drift: a turn chosen before the junction (a key held, the stick pointing), taken at speed,
+    // keeps its pace (arcade); otherwise a sharp turn slows you down.
+    if (world.skill?.drift && !r.parked && !r.walking && turnAng > 0.7 && r.v > 5.5 && (r.preTurn || input.turn || input.stick)) ev.push({ type: 'drift', ang: turnAng, v: r.v });
+    else if (turnAng > 1.2 && r.v > 7) r.v *= 0.8;
     r.e = pick.e; r.dir = pick.dir; r.s = pick.dir > 0 ? 0 : ne.len; e = ne;
     r.lat = Math.max(-(ne.width / 2 - 0.6), Math.min(ne.width / 2 - 0.6, r.lat));
     r.preTurn = 0;
@@ -236,13 +257,14 @@ export function ride(r, dt, input, world = {}) {
     if (e.rough && !r.walking) ev.push({ type: 'rough', e: r.e, level: e.rough });
   }
   // Tram rails along the street: crossing them at a slant (weaving across) can catch a wheel.
-  if (!SCOOTER(r) && !r.parked && input.lateral && e.flags & F.TRAM && Math.abs(r.lat - before) / Math.max(dt, 1e-3) > 1.8 && r.v > 4 && Math.sign(r.lat) * Math.sign(before) < 0) {
+  if (!SCOOTER(r) && !r.parked && !(r.air > 0) && input.lateral && e.flags & F.TRAM && Math.abs(r.lat - before) / Math.max(dt, 1e-3) > 1.8 && r.v > 4 && Math.sign(r.lat) * Math.sign(before) < 0) {
     if (r.random() < (world.rain > 0.3 ? B.tramSlipWet : B.tramSlip) * 0.6) fall(r, ev, 'tram');
   }
   // Signals passed.
   if (world.signal && e.sig.length && moved > 0 && r.e === e0 && !r.walking && !r.parked) {
     const lo = Math.min(s0, r.s); const hi = Math.max(s0, r.s);
     for (const d of e.sig) if (d > lo && d <= hi && world.signal(e, d, r.dir) === 'red' && r.v > 2.5) ev.push({ type: 'red', e: r.e, d });
+    if (world.amber) for (const d of e.sig) if (d > lo && d <= hi && world.signal(e, d, r.dir) === 'amber' && r.v > 2.5) ev.push({ type: 'amber', e: r.e, d });
     if (world.dark && !r.kit.gear?.has?.('lights')) for (const d of e.sig) if (d > lo && d <= hi) ev.push({ type: 'nolights', e: r.e, d });
   }
   // The body and the kit.
@@ -269,7 +291,7 @@ export function ride(r, dt, input, world = {}) {
     if (r.cond < 35 && r.random() < B.chain * moved) { r.stop = 3; r.stopWhy = 'chain'; ev.push({ type: 'chain' }); }
   }
   // The food: heat (or cold) lost with time, shaking with cobbles and speed.
-  const shake = (B.shake[e.rough] || 0) * (r.v / 9) ** 2 * dt * (r.parked ? B.footShake : SCOOTER(r) ? 0.6 : 1);
+  const shake = (B.shake[e.rough] || 0) * (r.v / 9) ** 2 * dt * (r.parked ? B.footShake : SCOOTER(r) ? 0.6 : 1) * (r.air > 0 ? 0.1 : 1);
   for (const c of r.carry.values()) {
     const heat = (c.kind.heat || 0) * gmin * B.heatMin * (world.insulated ? B.insulation : 1) * (world.rain > 0.3 && !world.insulated ? 1.3 : 1);
     c.q = Math.max(0, c.q - heat - shake * (c.kind.shake || 0) * 3);

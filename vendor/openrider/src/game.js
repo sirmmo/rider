@@ -5,7 +5,9 @@
 //                  (the rider's needs, read by the client), [[platform]], [[kind]] (order kinds),
 //                  [[item]] (bicycles, bags, gear), [[service]] (what a shift can cost: coffee,
 //                  repairs, fines), [curve] (demand by hour), [[city]] (bundles), [[day]] (shifts),
-//                  [[level]] (the career), [[map]] (GlassBox maps); `include` adds files of the same kind
+//                  [[level]] (the career), [[map]] (GlassBox maps), [arcade] (an arcade round's
+//                  numbers, arcade.js), [[round]] (arcade rounds: a city, an hour, objectives);
+//                  `include` adds files of the same kind
 //   params.toml    its numbers, used as $name in the TOML and the scripts
 //   *.gbx          GlassBox rules on the city's districts (appetite where people live)
 //   *.rdr          event scripts (src/script.js): rushes, rain, surges, the career's days
@@ -17,6 +19,7 @@ import { parseToml } from './toml.js';
 import { readParams, applyParams, substitute } from './params.js';
 import { Rules, compile } from './glassbox.js';
 import { compileScript } from './script.js';
+import { ARCADE_DEFAULTS } from './arcade.js';
 
 export class GameError extends Error {
   constructor(errors) {
@@ -44,6 +47,7 @@ export const DEFAULTS = {
   rating: { start: 4.6, weight: 0.08, priority: 4.7, delay: 20, late: 4, onTime: 5, poor: 3.5, dropped: 2, min: 1, max: 5 },
   board: { perRider: 4, offer: 480, max: 14, minKm: 0.25, maxKm: 2.2, noshow: 0.06, nightNoshow: 0.1, rainDemand: 1.3, minRiders: 3 },
   bots: { speed: 0.82, accept: 0.45, reach: 1.6, pause: 40 },
+  arcade: ARCADE_DEFAULTS,
 };
 /** Demand by hour (0..23) when a kind names no curve of its own. */
 export const FLAT = Array(24).fill(1);
@@ -104,6 +108,17 @@ export async function loadGame(read, opts = {}) {
     } catch (e) { errors.push(`${file}: day ${x.id}: ${e.message}`); }
   }
   G.levels = all('level').map(({ x }) => camelObj(x));
+  // Arcade rounds: [[round]] id, city, level, start (the hour, for the light), date, rain, secs (the
+  // round's length in real seconds), objectives [{ kind, n, of }] (three: a star each).
+  G.rounds = [];
+  for (const { x, file } of all('round')) {
+    if (!x.id || !x.city) { errors.push(`${file}: a [[round]] needs an id and a city`); continue; }
+    if (G.cities.length && !G.cities.some((c) => c.id === x.city)) errors.push(`${file}: round ${x.id}: no city ${x.city}`);
+    try {
+      const start = timeSecs(x.start, 12 * 3600);
+      G.rounds.push({ ...camelObj(x), id: x.id, start, objectives: list(x.objective).map(camelObj), flags: x.flags || {} });
+    } catch (e) { errors.push(`${file}: round ${x.id}: ${e.message}`); }
+  }
   for (const L of G.levels) for (const d of list(L.days)) if (!G.days.some((y) => y.id === d)) errors.push(`level ${L.id}: no day ${d}`);
 
   // Scripts: GlassBox rules and events.

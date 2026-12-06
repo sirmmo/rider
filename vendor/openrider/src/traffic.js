@@ -70,7 +70,7 @@ export function createTraffic(city, opts = {}) {
     T.trams.push({ line: i, s: random() * L, L, dir: random() < 0.5 ? 1 : -1, v: 7, stop: 0, len: 28, x: 0, y: 0, hx: 1, hy: 0, pts });
   }
 
-  /** Moves everything by dt real seconds around `focus` {x, y}; `rider` (rider.js) may be hit. Returns events. */
+  /** Moves everything by dt real seconds around `focus` {x, y}; `rider` (rider.js) may be hit (not in the air: a hop). world: { now, rain, period (the signals' cycle) }. Returns events. */
   T.update = (dt, focus, rider, world = {}) => {
     const ev = [];
     const now = world.now || 0;
@@ -85,7 +85,7 @@ export function createTraffic(city, opts = {}) {
       let target = CAR_SPEED[e.cls] * (e.flags & F.ZTL ? 0.7 : 1) * (world.rain > 0.3 ? 0.85 : 1);
       const ahead = (d) => (c.dir > 0 ? d - c.s : c.s - d);
       // Red lights ahead on this street.
-      for (const d of e.sig) { const a = ahead(d); if (a > 0 && a < 10 && signalState(e, d, c.dir, now) !== 'green') target = Math.min(target, Math.max(0, (a - 2) * 0.8)); }
+      for (const d of e.sig) { const a = ahead(d); if (a > 0 && a < 10 && signalState(e, d, c.dir, now, world.period) !== 'green') target = Math.min(target, Math.max(0, (a - 2) * 0.8)); }
       // The car in front.
       for (const o of byEdge.get(c.e * 2 + (c.dir > 0 ? 1 : 0)) || []) {
         if (o === c) continue;
@@ -127,7 +127,7 @@ export function createTraffic(city, opts = {}) {
       const p = pointOn(ce, c.s - c.dir * c.len / 2, c.lat, c.dir);
       c.x = p.x; c.y = p.y; c.hx = p.hx; c.hy = p.hy;
       // Contact with the rider.
-      if (rider && rider.fallen === 0 && !rider.walking) {
+      if (rider && rider.fallen === 0 && !rider.walking && !(rider.air > 0)) {
         const dx = rider.x - c.x; const dy = rider.y - c.y;
         const along = dx * c.hx + dy * c.hy; const across = -dx * c.hy + dy * c.hx;
         if (Math.abs(along) < c.len / 2 + 0.8 && Math.abs(across) < c.w / 2 + 0.35 && !(c.hit > now)) {

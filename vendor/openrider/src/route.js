@@ -9,6 +9,8 @@
 //   scooter  one-way for cars, no pedestrian streets, paths or cycleways, the limited traffic
 //            zone avoided (a fine), never mind the climbs
 //   walk     anywhere, both ways
+// A profile may be an object (a PROFILES entry changed): `wrongWay` lets a bicycle's route go
+// against one-ways at that share of its speed (Rider's arcade rounds).
 //
 // Costs are seconds of the game's map time (a rider's speed on the map). The result is a list of
 // steps {e, dir} from a position on an edge to a position on another, with its length and time.
@@ -27,7 +29,10 @@ export const PROFILES = {
 export function edgeSpeed(p, e, dir) {
   const f = e.flags;
   if (f & F.NOBIKE && !p.cars) return 0;
-  if (p.oneway === 'bike' && f & F.BIKE_ONEWAY && dir < 0) return 0;
+  // Against a one-way: never, unless the profile allows it at a slower pace (`wrongWay`, a factor:
+  // an arcade round's app knows a rider may, and pays for it).
+  const against = p.oneway === 'bike' && f & F.BIKE_ONEWAY && dir < 0;
+  if (against && !p.wrongWay) return 0;
   if (p.oneway === 'car' && f & F.ONEWAY && dir < 0) return 0;
   if (p.cars && (f & F.NOCAR || e.cls >= 6)) return 0;
   let v;
@@ -35,6 +40,7 @@ export function edgeSpeed(p, e, dir) {
   else if (f & F.WALK) v = p.walk;
   else v = p.speed * (f & F.CYCLE ? p.cycle : 1) * p.rough[e.rough];
   if (!v) return 0;
+  if (against) v *= p.wrongWay;
   const g = e.grade * dir;
   if (g > 0) v *= Math.max(0.35, 1 - p.climb * g);
   else v *= Math.min(1.2, 1 - g * 1.5);

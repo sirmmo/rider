@@ -22,13 +22,17 @@ import { cmpTest } from './glassbox.js';
 import { makeWorld, generate, makeOrder, round2, curveAt } from './orders.js';
 import { deliveryPay, rate, money, servicePrice } from './economy.js';
 import { botStep, newBot } from './bots.js';
+import { arcadeRules, initArcade, arcadeRider, arcadeStep, arcadePickup, arcadeDeliver, arcadeLeftover, arcadeApply } from './arcade.js';
 
 export const OPS = ['rider', 'accept', 'pickup', 'deliver', 'drop', 'leftover', 'spend', 'sign', 'claim', 'release'];
+/** Commands only an arcade round knows (arcade.js); a realistic shift never sees them. */
+export const ARCADE_OPS = ['here', 'style', 'steal', 'relay'];
 export { makeWorld };
 
 /**
  * A new shift. opts: { seed, day ({ id, city, start, end, flags, rain, month }), riders: [{ seat,
- * name, color, human, rating }], bots (computer riders to add), date ("YYYYMMDD") }.
+ * name, color, human, rating }], bots (computer riders to add), date ("YYYYMMDD"), rules (an arcade
+ * round's: arcade.js; anything else, or none, is a realistic shift as it always was) }.
  */
 export function newShift(W, opts) {
   const { G, city } = W;
@@ -51,6 +55,7 @@ export function newShift(W, opts) {
     st.riders.push(r);
   }
   for (const r of st.riders) if (!r.human && !r.bot) r.bot = newBot(W, st, r.seat);
+  const rules = arcadeRules(opts.rules);
   // The weather: rain in ten-minute slices, from the day's chance and its rain window.
   const slices = Math.ceil((st.end - st.start) / 600) + 1;
   const rain = day.rain ?? 0;
@@ -67,6 +72,8 @@ export function newShift(W, opts) {
   W.grid.kitchensIn.forEach((n, cell) => { if (n > 0) addUnit(G.gb, st.gb, kitchens, cell, 0); });
   setFactors(W, st);
   for (let i = 0; i < 3; i++) gbStep(G.gb, W.grid.graph, st.gb);
+  // An arcade round: its own board, points and events (arcade.js); no scripts, no board warmed up.
+  if (rules) { initArcade(W, st, rules); return st; }
   // Clock events.
   for (const ev of G.timed) st.timers[ev.name] = firstTime(ev, st);
   hook(W, st, 'start', {});
@@ -118,11 +125,12 @@ export function step(W, st) {
   // Orders nobody took leave the board.
   for (const o of st.orders) if (o.status === 'open' && st.t > o.offerUntil) o.status = 'gone';
   // New orders.
-  for (const o of generate(W, st, {})) hook(W, st, 'order', { order: o });
+  if (st.arcade) arcadeStep(W, st);
+  else for (const o of generate(W, st, {})) hook(W, st, 'order', { order: o });
   // The computer riders.
   for (const r of st.riders) if (r.bot && !r.human) botStep(W, st, r, api);
   // Timed events.
-  for (const ev of G.timed) {
+  if (!st.arcade) for (const ev of G.timed) {
     const at = st.timers[ev.name];
     if (at === null || at === undefined || st.t < at) continue;
     runEvent(W, st, ev, {});
@@ -157,6 +165,7 @@ export function apply(W, st, cmd) {
     if (st.riders.filter((x) => x.human).length >= (W.G.board.maxRiders || 16)) return { ok: false, why: 'full' };
     st.riders.push(newRider(W.G, { seat, name: String(cmd.name || '').slice(0, 24) || undefined, color: typeof cmd.color === 'string' ? cmd.color.slice(0, 16) : undefined,
       human: true, rating: Number.isFinite(cmd.rating) ? Math.max(W.G.rating.min, Math.min(W.G.rating.max, cmd.rating)) : undefined, stima: Number.isFinite(cmd.stima) ? Math.max(0, Math.min(50, Math.round(cmd.stima))) : 0 }));
+    if (st.arcade) arcadeRider(st, st.riders[st.riders.length - 1], cmd.team);
     return { ok: true };
   }
   if (cmd.op === 'claim') { if (r) { r.human = true; } return { ok: true }; }
@@ -175,11 +184,11 @@ export function apply(W, st, cmd) {
     case 'sign': r.name = String(cmd.name || '').slice(0, 24) || r.name; return { ok: true };
     case 'accept': return accept(W, st, r, cmd.order, at);
     case 'pickup': return pickup(W, st, r, cmd.order, at);
-    case 'deliver': return deliver(W, st, r, cmd.order, at, Number.isFinite(cmd.q) ? cmd.q : 90);
+    case 'deliver': return deliver(W, st, r, cmd.order, at, Number.isFinite(cmd.q) ? cmd.q : 90, cmd);
     case 'drop': return drop(W, st, r, cmd.order, at);
     case 'leftover': return leftover(W, st, r, cmd.order, cmd.how, cmd.to, at);
     case 'spend': return spend(W, st, r, cmd.item, at);
-    default: return { ok: false, why: 'unknown-op' };
+    default: return st.arcade && ARCADE_OPS.includes(cmd.op) ? arcadeApply(W, st, r, cmd, at) : { ok: false, why: 'unknown-op' };
   }
 }
 
@@ -187,6 +196,7 @@ const orderOf = (st, id) => st.orders.find((o) => o.id === id);
 
 /** May rider r see order o on the board now? (The algorithm shows new orders first to the best rated.) */
 export function visible(W, st, r, o, at = st.t) {
+  if (st.arcade) return o.status === 'open';
   return o.status === 'open' && (r.rating >= W.G.rating.priority || at >= o.created + W.G.rating.delay);
 }
 
@@ -206,11 +216,12 @@ function pickup(W, st, r, id, at) {
   if (!o || o.status !== 'taken' || o.rider !== r.seat) return { ok: false, why: 'not-yours' };
   if (at < o.ready) return { ok: false, why: 'not-ready' };
   o.status = 'picked'; o.picked = at;
+  if (st.arcade) arcadePickup(W, st, r, o, at);
   hook(W, st, 'pickup', { order: o, rider: r });
   return { ok: true };
 }
 
-function deliver(W, st, r, id, at, q) {
+function deliver(W, st, r, id, at, q, cmd = {}) {
   const o = orderOf(st, id);
   if (!o || o.status !== 'picked' || o.rider !== r.seat) return { ok: false, why: 'not-carried' };
   q = Math.max(0, Math.min(100, Math.round(q)));
@@ -224,6 +235,7 @@ function deliver(W, st, r, id, at, q) {
     r.pay = round2(r.pay + o.pay);
     r.noShows++;
     r.leftovers.push(o.id);
+    if (st.arcade) arcadeDeliver(W, st, r, o, at, q, cmd);
     msg(st, 'msg.noshow', { id: o.id, kind: o.kind }, r.seat);
     hook(W, st, 'noshow', { order: o, rider: r });
     return { ok: true, noShow: true };
@@ -238,6 +250,7 @@ function deliver(W, st, r, id, at, q) {
   // Deliveries ease the district's appetite.
   const ap = W.G.gb.map('Appetite');
   if (ap !== null) { const door = W.city.addrs[o.to]; const cell = W.grid.cellOf(door.x, door.y); st.gb.maps[ap][cell] = Math.max(0, st.gb.maps[ap][cell] - (W.G.board.appetiteTake ?? 3)); }
+  if (st.arcade) arcadeDeliver(W, st, r, o, at, q, cmd);
   msg(st, 'msg.delivered', { id: o.id, pay: o.pay, tip: p.tip, late: p.late, rating: r.rating, was }, r.seat);
   hook(W, st, 'deliver', { order: o, rider: r });
   if (p.late > 0) hook(W, st, 'late', { order: o, rider: r });
@@ -273,6 +286,7 @@ function leftover(W, st, r, id, how, to, at) {
   } else return { ok: false, why: 'how' };
   r.leftovers = r.leftovers.filter((x) => x !== id);
   o.leftAt = at;
+  if (st.arcade) arcadeLeftover(W, st, r, how, how === 'share' ? riderOf(st, to) : null);
   hook(W, st, 'leftover', { order: o, rider: r, how });
   return { ok: true };
 }
@@ -293,6 +307,7 @@ const api = { accept, pickup, deliver, leftover, visible, orderOf, msg };
 // ---- Scripts --------------------------------------------------------------------------------------
 
 function hook(W, st, name, ctx) {
+  if (st.arcade) return;   // a round has its own events (arcade.js), not the shift's scripts
   for (const ev of W.G.byHook.get(name) || []) runEvent(W, st, ev, ctx);
 }
 
@@ -360,8 +375,15 @@ export function results(W, st, seat, day = null) {
   const goals = (day?.goals || []).map((g) => ({ ...g, done: goalDone(st, r, g) }));
   const stars = day?.stars ? day.stars.filter((x) => m.net >= x * (W.city.b.pay ?? 1)).length : 0;
   const ranking = [...st.riders].sort((a, b) => money(b).net - money(a).net).map((x) => x.seat);
-  return { seat, name: r.name, ...m, deliveries: r.deliveries, late: r.late, onTime: r.onTime, noShows: r.noShows, rating: r.rating, stima: r.stima,
+  const out = { seat, name: r.name, ...m, deliveries: r.deliveries, late: r.late, onTime: r.onTime, noShows: r.noShows, rating: r.rating, stima: r.stima,
     eaten: r.eaten, shared: r.shared, given: r.given, km: r.km, quality: r.deliveries ? Math.round(r.qSum / r.deliveries) : 0, goals, stars, place: ranking.indexOf(seat) + 1, of: ranking.length };
+  if (st.arcade) {
+    // A round ranks by points (a race by deliveries first).
+    const race = st.arcade.rules.party === 'race';
+    const rk = [...st.riders].sort((a, b) => (race ? (b.deliveries + b.noShows) - (a.deliveries + a.noShows) : 0) || b.a.score - a.a.score || a.seat - b.seat).map((x) => x.seat);
+    Object.assign(out, { arcade: JSON.parse(JSON.stringify(r.a)), score: r.a.score, place: rk.indexOf(seat) + 1, stars: 0 });
+  }
+  return out;
 }
 
 function goalDone(st, r, g) {

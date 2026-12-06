@@ -2,10 +2,13 @@
 # cost ([[service]], paid from the shift's earnings; a city's pay level multiplies the prices).
 # Bicycles: vmax (m/s on the map), accel, brake, climb (how much a climb slows it), capacity (more
 # room), profile (route.js: bike, cargo, ebike, scooter), range (an e-bike's battery, km).
+# handling (arcade): how quickly the bicycle moves across the street and how much a drift gives
+# (1 a city bike's); hop = false: too heavy to hop a kerb.
 
 [[item]]
 id = "graziella"
 slot = "bike"
+handling = 0.85
 price = 0
 vmax = 8.5
 accel = 2.6
@@ -15,6 +18,7 @@ climb = 7
 [[item]]
 id = "urbana"
 slot = "bike"
+handling = 1.0
 price = 90
 vmax = 10
 accel = 3.0
@@ -24,6 +28,7 @@ climb = 6
 [[item]]
 id = "scatto"
 slot = "bike"
+handling = 1.3
 price = 170
 vmax = 11.3
 accel = 3.6
@@ -33,6 +38,8 @@ climb = 5.5
 [[item]]
 id = "cargo"
 slot = "bike"
+handling = 0.7
+hop = false
 price = 300
 vmax = 8.8
 accel = 2.1
@@ -44,6 +51,7 @@ profile = "cargo"
 [[item]]
 id = "ebike"
 slot = "bike"
+handling = 0.95
 price = 380
 vmax = 12
 accel = 3.6
@@ -55,6 +63,8 @@ range = 30
 [[item]]
 id = "scooter"
 slot = "bike"
+handling = 0.8
+hop = false
 price = 520
 vmax = 14.5
 accel = 4.0
