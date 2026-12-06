@@ -96,6 +96,7 @@ export function createFeatures(S, f) {
       case 'fall': fx.shake(0.6); fx.flash('#ffffff', 0.25); X.say('fall'); return false;
       case 'puncture': case 'chain': return !!f.simpleBody;
       case 'nolights': return arcade;   // a round has no money fines (the lights are part of the bicycle)
+      case 'wrongway': case 'rough': case 'walk': return arcade;   // the realistic shift's street notes: a round's app sends you there
       default: return false;
     }
   };

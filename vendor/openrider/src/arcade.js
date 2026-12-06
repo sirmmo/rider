@@ -151,7 +151,8 @@ export function arcadeStep(W, st) {
     const near = open.filter((o) => { const p = W.city.pois[o.from]; return Math.hypot(p.x - at[0], p.y - at[1]) <= N.near; });
     const n = near.length < target ? (st.step <= 2 ? target - near.length : 1) : 0;
     for (let i = 0; i < n; i++) {
-      const o = spawn(W, st, at, { hot: !near.some((x) => x.hot) && i === 0 });
+      // One hot pick a rider at a time: a new one only when theirs is gone.
+      const o = spawn(W, st, at, { hot: i === 0 && !open.some((x) => x.hot && x.for === h.seat), for: h.seat });
       if (o) { open.push(o); near.push(o); }
     }
   }
@@ -224,6 +225,7 @@ export function spawn(W, st, at, opts = {}) {
     pts, hot: !!opts.hot,
   };
   if (almost) o.almost = true;
+  if (opts.hot && opts.for !== undefined) o.for = opts.for;
   if (special) o.special = special;
   if (special === 'birthday') { o.exact = Math.round(ready + secs(W, (N.dueBase + km * N.duePerKm) * 0.9 * relax)); o.due = o.exact + secs(W, N.birthdayWindow); }
   st.orders.push(o);
