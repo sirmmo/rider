@@ -14,15 +14,17 @@ const PREFIX = 'rider-';
 const CACHE = `${PREFIX}${BUILD}`;
 const ENGINE = ['index.js', 'game.js', 'script.js', 'glassbox.js', 'toml.js', 'params.js', 'rng.js', 'fingerprint.js', 'i18n.js', 'geo.js',
   'osm.js', 'city.js', 'dem.js', 'bundle.js', 'route.js', 'orders.js', 'economy.js', 'shift.js', 'bots.js', 'timeline.js', 'rider.js',
-  'traffic.js', 'render.js', 'sun.js'].map((f) => `vendor/openrider/src/${f}`);
-const GAME = ['game.toml', 'params.toml', 'kinds.toml', 'kit.toml', 'career.toml', 'city.gbx', 'events.rdr', 'i18n/it.toml', 'i18n/en.toml'].map((f) => `game/${f}`);
+  'traffic.js', 'render.js', 'sun.js', 'arcade.js'].map((f) => `vendor/openrider/src/${f}`);
+const GAME = ['game.toml', 'params.toml', 'kinds.toml', 'kit.toml', 'career.toml', 'arcade.toml', 'city.gbx', 'events.rdr', 'i18n/it.toml', 'i18n/en.toml'].map((f) => `game/${f}`);
 const CITIES = ['index', 'monterotondo-scalo', 'monterotondo', 'quarto-oggiaro', 'rogoredo', 'isola', 'bologna', 'milano', 'roma', 'paris', 'berlin', 'new-york'].map((c) => `cities/${c}.json`);
 const ACHIEVEMENTS = ['prima-consegna', 'primo-turno', 'tre-stelle', 'no-show', 'mangiato', 'condiviso', 'gentilezza', 'portici', 'nasone', 'vedovella',
   'wallace', 'salita', 'ebike', 'cargo', 'pioggia', 'notturno', 'puntuale', 'cinque-stelle', 'online', 'new-york', 'sandbox', 'giro',
-  'ultimo-miglio'].map((a) => `icons/achievements/${a}.png`);
+  'ultimo-miglio', 'combo-6', 'fermata-perfetta', 'derapata', 'scia', 'salto', 'scorciatoia', 'scorciatoie-10', 'speciale', 'torta', 'micio',
+  'soffiato', 'staffetta', 'podio', 'sfida', 'round-3stelle', 'cinquemila', 'trenta-stelle'].map((a) => `icons/achievements/${a}.png`);
 const CORE = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'achievements.json',
   'js/main.js', 'js/play.js', 'js/net.js', 'js/online.js', 'js/realtime.js', 'js/career.js', 'js/sound.js', 'js/achievements.js', 'js/install.js', 'js/wavedash.js', 'js/names.js',
+  'js/settings.js', 'js/arcade.js', 'js/fx.js', 'js/personality.js', 'js/scores.js',
   'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'data/world/world-110m.json',
   'vendor/openachievements/openachievements.js', 'vendor/openachievements/openachievements.wasm',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
