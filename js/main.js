@@ -20,7 +20,7 @@ import { initOnline } from './online.js';
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const app = {
-  G: null, texts: null, t: (k) => k, lang: 'it', career: loadCareer(), index: null, bundles: new Map(), cities: new Map(), session: null, title: null, sandboxCity: null,
+  G: null, texts: null, t: Object.assign((k) => k, { has: () => false }), lang: 'it', ready: false, career: loadCareer(), index: null, bundles: new Map(), cities: new Map(), session: null, title: null, sandboxCity: null,
 };
 window.__rider = app;
 
@@ -38,7 +38,20 @@ export const PALETTES = {
 };
 
 async function boot() {
-  const read = (name) => fetch(`game/${name}`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status} ENOENT`); return r.text(); });
+  // A file of the game folder; tried three times (a busy server, a flaky line); only a 404 means it is not there.
+  const read = async (name) => {
+    let last = null;
+    for (let i = 0; i < 3; i++) {
+      try {
+        const r = await fetch(`game/${name}`);
+        if (r.status === 404) throw Object.assign(new Error(`${name}: 404 ENOENT`), { missing: true });
+        if (r.ok) return await r.text();
+        last = new Error(`${name}: HTTP ${r.status}`);
+      } catch (e) { if (e.missing) throw e; last = e; }
+      await new Promise((ok) => setTimeout(ok, 400 * (i + 1)));
+    }
+    throw last;
+  };
   // ?set=name=value (as the simulator's --set): a page's parameters, for tests (online, every page alike).
   const sets = Object.fromEntries(params.getAll('set').map((x) => x.split('=')).filter((x) => x.length === 2));
   app.G = await loadGame(read, { params: sets });
@@ -53,6 +66,7 @@ async function boot() {
   wire();
   initOnline(app);
   await showTitle();
+  app.ready = true;
   window.WavedashHook?.ready();
   addEventListener('pointerdown', unlock, { once: true });
   addEventListener('keydown', unlock, { once: true });
@@ -200,7 +214,7 @@ function renderShop() {
       const owned = c.owned.includes(it.id);
       const on = kit.bike?.id === it.id || kit.bag?.id === it.id;
       const d = document.createElement('div'); d.className = `item ${owned ? 'owned' : ''} ${on ? 'on' : ''}`;
-      const stats = slot === 'bike' ? t('shop.bike_stats', { v: Math.round(it.vmax * 3.6 * 2) / 2, climb: it.climb <= 2 ? t('shop.climb_easy') : it.climb >= 7.5 ? t('shop.climb_hard') : t('shop.climb_ok'), cap: it.capacity ? `+${it.capacity}` : '–' })
+      const stats = slot === 'bike' ? t('shop.bike_stats', { v: String(Math.round(it.vmax * 3.6 * 2) / 2).replace('.', app.lang === 'it' ? ',' : '.'), climb: it.climb <= 2 ? t('shop.climb_easy') : it.climb >= 7.5 ? t('shop.climb_hard') : t('shop.climb_ok'), cap: it.capacity ? `+${it.capacity}` : '–' })
         : slot === 'bag' ? t('shop.bag_stats', { cap: it.capacity, ins: it.insulated ? t('shop.insulated') : '' }) : it.consumable ? t('shop.stock', { n: c.stock?.[it.id] || 0 }) : '';
       d.innerHTML = `<h4><span>${esc(t(`item.${it.id}.name`))}</span><span class="price">${it.price ? money(it.price) : t('shop.free')}</span></h4><p>${esc(t(`item.${it.id}.desc`))}</p><div class="stats">${esc(stats)}</div>`;
       const row = document.createElement('div'); row.className = 'row';

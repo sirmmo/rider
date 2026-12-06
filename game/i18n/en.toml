@@ -2,6 +2,7 @@
 # variants (always the same one for the same case).
 
 [ui]
+shop_note = "What you earn on your shifts is spent here. The right bicycle changes everything: faster on the flat, an e-bike for the hills, a cargo bike for big shopping runs."
 subtitle = "Deliveries across a real city."
 career = "Career"
 continue = "Continue"

@@ -51,3 +51,15 @@ test('no real delivery platform is named where a player reads', () => {
     assert.ok(!real.test(readFileSync(join(ROOT, f), 'utf8')), `${f}`);
   }
 });
+
+test('every text key the page uses exists in both languages', async () => {
+  const G = await game();
+  const missing = [];
+  for (const f of ['js/main.js', 'js/play.js', 'js/online.js']) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    for (const m of src.matchAll(/\bt\(\s*'([a-z_]+\.[a-z0-9_.]+)'/g)) for (const lang of ['it', 'en']) if (!(m[1] in G.texts[lang])) missing.push(`${f}: ${m[1]} (${lang})`);
+  }
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  for (const m of html.matchAll(/data-t="([^"]+)"/g)) for (const lang of ['it', 'en']) if (!(m[1] in G.texts[lang])) missing.push(`index.html: ${m[1]} (${lang})`);
+  assert.deepEqual([...new Set(missing)], []);
+});

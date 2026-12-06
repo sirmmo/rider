@@ -301,6 +301,13 @@ function inputNow(S, r, st) {
       if (i >= 0 && i + 1 < steps.length) follow = [steps[i + 1].e, steps[i + 1].dir];
       if (Math.hypot(S.auto.x - r.x, S.auto.y - r.y) < 6 + r.v * r.v / 10) { S.auto = null; return { brake: true }; }
     }
+    // The app's way stops at red lights (a rider steering by hand decides for themselves).
+    const e = S.ctx.city.E[r.e];
+    const look = 3 + r.v * r.v / 9;
+    for (const d of e.sig) {
+      const ahead = r.dir > 0 ? d - r.s : r.s - d;
+      if (ahead > 0 && ahead < look && signalState(e, d, r.dir, performance.now() / 1000) !== 'green') return { brake: true, follow };
+    }
     return { throttle: 1, follow };
   }
   const turn = k.has('left') ? -1 : k.has('right') ? 1 : 0;
@@ -321,7 +328,7 @@ function handleRide(S, ev, st, sun, rain) {
   for (const e of ev) {
     switch (e.type) {
       case 'red': {
-        const p = sun.light < 0.35 ? 0.15 : 0.3;
+        const p = sun.light < 0.35 ? 0.1 : 0.2;
         if (Math.random() < p) { net.send('spend', { item: 'fine-red' }); play('fine'); S.note(t('note.fine_red', { amount: price(S, 'fine-red') }), 'warn', t('note.fine_head')); }
         else if (once('red', 8)) S.note(t('note.red'), 'warn');
         break;

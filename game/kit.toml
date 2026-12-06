@@ -172,7 +172,7 @@ price = 2.5
 
 [[service]]
 id = "fine-red"
-price = 25
+price = 15
 
 [[service]]
 id = "fine-lights"
@@ -180,4 +180,4 @@ price = 15
 
 [[service]]
 id = "fine-ztl"
-price = 35
+price = 25

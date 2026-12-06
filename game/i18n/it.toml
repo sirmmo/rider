@@ -2,6 +2,7 @@
 # una lista è una scelta di varianti (sempre la stessa per lo stesso caso).
 
 [ui]
+shop_note = "Quello che guadagni nei turni si spende qui. La bici giusta cambia tutto: più veloce in pianura, una e-bike in salita, una cargo per le spese grandi."
 subtitle = "Consegne in città, su strade vere."
 career = "Carriera"
 continue = "Continua"
