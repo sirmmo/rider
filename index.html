@@ -33,13 +33,18 @@
         <p class="subtitle" data-t="ui.subtitle"></p>
       </div>
       <div class="menu">
-        <button id="btn-continue" class="primary" hidden></button>
-        <button id="btn-career" class="primary" data-t="ui.career"></button>
+        <button id="btn-play" class="primary big"></button>
+        <button id="btn-arcade" data-t="ui.arcade_career"></button>
         <button id="btn-daily" data-t="ui.daily"></button>
         <button id="btn-online" data-t="ui.online"></button>
-        <button id="btn-sandbox" data-t="ui.sandbox"></button>
+        <div class="row two">
+          <button id="btn-career" data-t="ui.realistic"></button>
+          <button id="btn-sandbox" data-t="ui.sandbox"></button>
+        </div>
+        <button id="btn-continue" hidden></button>
         <button id="btn-shop" data-t="ui.shop"></button>
         <div class="row">
+          <button id="btn-settings" class="small" data-t="ui.settings"></button>
           <button id="btn-ach" class="small" data-t="ui.achievements"></button>
           <button id="btn-how" class="small" data-t="ui.how"></button>
           <button id="btn-lang" class="small"></button>
@@ -52,8 +57,31 @@
   </section>
 
   <section id="career" class="screen" hidden>
-    <header class="bar"><button class="back small" data-go="title" data-t="ui.back"></button><h2 data-t="ui.career"></h2><span id="wallet" class="wallet"></span></header>
-    <div class="scroll"><div id="levels" class="levels"></div></div>
+    <header class="bar"><button class="back small" data-go="title" data-t="ui.back"></button><h2 data-t="ui.realistic"></h2><span id="wallet" class="wallet"></span></header>
+    <div class="scroll"><p class="note" data-t="ui.realistic_note"></p><div id="levels" class="levels"></div></div>
+  </section>
+
+  <section id="arcade" class="screen" hidden>
+    <header class="bar"><button class="back small" data-go="title" data-t="ui.back"></button><h2 data-t="ui.arcade_career"></h2><span id="ac-stars" class="wallet"></span></header>
+    <div class="scroll"><p id="ac-note" class="note"></p><div id="ac-levels" class="levels"></div></div>
+  </section>
+
+  <section id="settings" class="screen" hidden>
+    <header class="bar"><button class="back small" id="settings-back" data-t="ui.back"></button><h2 data-t="ui.settings"></h2></header>
+    <div class="scroll settings-body">
+      <div class="card">
+        <h3 data-t="set.presets"></h3>
+        <div id="set-presets" class="seg big-seg" role="radiogroup"></div>
+        <p id="set-preset-note" class="note"></p>
+      </div>
+      <div id="set-groups"></div>
+      <div class="card">
+        <h3 data-t="set.scores"></h3>
+        <label class="switch"><input type="checkbox" id="set-share"><span data-t="set.share"></span></label>
+        <label><span data-t="set.name"></span> <input id="set-name" maxlength="20" autocomplete="nickname"></label>
+        <p class="note small" data-t="set.share_note"></p>
+      </div>
+    </div>
   </section>
 
   <section id="shop" class="screen" hidden>
@@ -95,7 +123,14 @@
         <label><span data-t="ui.city"></span> <select id="on-city"></select></label>
         <label><span data-t="ui.shift"></span> <select id="on-day"></select></label>
         <label><span data-t="ui.bots"></span> <select id="on-bots"><option>0</option><option>2</option><option selected>4</option><option>6</option></select></label>
-        <div class="speed-pick"><span data-t="ui.speed"></span> <div id="on-speed" class="seg" role="radiogroup"></div></div>
+        <label><span data-t="room.mode"></span> <select id="on-mode"></select></label>
+        <div id="on-party" class="on-party">
+          <label class="switch"><input type="checkbox" id="on-steal"><span data-t="room.steal"></span></label>
+          <label class="switch"><input type="checkbox" id="on-relay" checked><span data-t="room.relay"></span></label>
+          <label class="switch"><input type="checkbox" id="on-live" checked><span data-t="room.live"></span></label>
+          <p class="note small" data-t="room.rules_note"></p>
+        </div>
+        <div class="speed-pick" id="on-speed-pick"><span data-t="ui.speed"></span> <div id="on-speed" class="seg" role="radiogroup"></div></div>
         <button id="on-create" class="primary" data-t="ui.create_room"></button>
         <h3 data-t="ui.join_room"></h3>
         <form id="on-join" class="row"><input id="on-code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="ABCDE"><button class="primary small" type="submit" data-t="ui.join"></button></form>
@@ -104,6 +139,8 @@
         <h3><span data-t="ui.room"></span> <b id="on-roomcode" class="code"></b></h3>
         <p class="note"><span data-t="ui.invite"></span> <a id="on-link" href="#"></a> <button id="on-copy" class="small" data-t="ui.copy"></button></p>
         <p id="on-what" class="note"></p>
+        <div id="on-rules" class="rules-chips"></div>
+        <div id="on-team" class="row team-pick" hidden><span data-t="room.team"></span> <button id="on-team-a" class="small">A</button><button id="on-team-b" class="small">B</button></div>
         <ul id="on-peers" class="peers"></ul>
         <button id="on-begin" class="primary" data-t="ui.begin"></button>
         <p id="on-wait" class="note" data-t="ui.wait_host"></p>
@@ -122,9 +159,12 @@
         <ul id="brief-goals" class="goals"></ul>
         <p id="brief-stars" class="note"></p>
         <p id="brief-kit" class="note"></p>
+        <div id="brief-rules" class="rules-chips"></div>
+        <label id="brief-std" class="switch" hidden><input type="checkbox" id="brief-std-on" checked><span data-t="daily.standard"></span></label>
+        <div id="brief-top" class="top-list" hidden></div>
         <div class="row start-row">
           <label class="seed"><span data-t="ui.bots"></span> <select id="brief-bots"><option>0</option><option>2</option><option selected>4</option><option>6</option></select></label>
-          <div class="seed speed-pick"><span data-t="ui.speed"></span> <div id="brief-speed" class="seg" role="radiogroup"></div></div>
+          <div class="seed speed-pick" id="brief-speed-pick"><span data-t="ui.speed"></span> <div id="brief-speed" class="seg" role="radiogroup"></div></div>
           <button id="btn-start" class="primary" data-t="ui.start"></button>
         </div>
         <p id="brief-speed-note" class="note small"></p>
@@ -135,6 +175,14 @@
 
   <section id="play" class="screen" hidden>
     <canvas id="city" class="city"></canvas>
+    <div id="arc-hud" class="arc-hud" hidden>
+      <div class="a-main"><b id="a-time" class="a-time">3:00</b><span id="a-score" class="a-score">0</span></div>
+      <div id="a-combo" class="a-combo" hidden><b id="a-combo-n">×1</b><div class="a-combo-track"><i id="a-combo-bar"></i></div></div>
+      <div id="a-teams" class="a-teams" hidden></div>
+    </div>
+    <div id="a-objs" class="a-objs" hidden></div>
+    <div id="fiato" class="fiato" hidden><span data-t="arc.breath"></span><div><i></i></div></div>
+    <div id="banner" class="banner" aria-live="polite"></div>
     <div class="hud-top">
       <button id="btn-menu" class="icon" aria-label="Menu">≡</button>
       <div class="clock"><b><span id="h-clock">12:00</span><span id="h-speed" class="speed-tag" hidden></span></b><span id="h-weather"></span></div>
@@ -162,6 +210,7 @@
     </div>
     <div id="actions" class="actions"></div>
     <div id="stick" class="stick" hidden><div class="stick-knob"></div></div>
+    <button id="btn-hop" class="hop" hidden data-t="arc.hop_btn"></button>
     <div class="zoom"><button id="z-in" aria-label="Zoom +">+</button><button id="z-out" aria-label="Zoom −">−</button></div>
     <div id="pause" class="pause" hidden>
       <div class="card">
@@ -176,6 +225,20 @@
   <section id="end" class="screen" hidden>
     <div class="scroll end-wrap">
       <h2 id="end-title"></h2>
+      <div id="end-arcade" hidden>
+        <div id="end-score" class="end-score"></div>
+        <div id="end-best" class="end-best"></div>
+        <ul id="end-objs" class="end-objs"></ul>
+        <div id="end-podium" class="podium" hidden></div>
+        <ul id="end-awards" class="awards" hidden></ul>
+        <div id="end-daily" class="end-daily" hidden>
+          <p id="end-code" class="code-line"></p>
+          <div class="row"><button id="end-copy" class="small" data-t="daily.copy"></button><button id="end-send" class="primary small" data-t="daily.send"></button></div>
+          <p id="end-sent" class="note small"></p>
+          <div id="end-top" class="top-list"></div>
+        </div>
+        <div id="end-looks" class="unlock"></div>
+      </div>
       <div id="end-stars" class="stars"></div>
       <div id="end-money" class="end-money"></div>
       <ul id="end-parts" class="end-parts"></ul>

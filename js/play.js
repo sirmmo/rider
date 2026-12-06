@@ -11,7 +11,7 @@ import { createTimeline } from '../vendor/openrider/src/timeline.js';
 import { createRider, ride, crash, park, unpark } from '../vendor/openrider/src/rider.js';
 import { createTraffic, signalState } from '../vendor/openrider/src/traffic.js';
 import { createCityView, kindColour } from '../vendor/openrider/src/render.js';
-import { route, routeLine, byHand, HAND } from '../vendor/openrider/src/route.js';
+import { route, routeLine, byHand, HAND, PROFILES } from '../vendor/openrider/src/route.js';
 import { pointOn } from '../vendor/openrider/src/bundle.js';
 import { onPath } from '../vendor/openrider/src/bots.js';
 import { riderOf, visible, results } from '../vendor/openrider/src/shift.js';
@@ -20,14 +20,18 @@ import { sunAt } from '../vendor/openrider/src/sun.js';
 import { F } from '../vendor/openrider/src/city.js';
 import { play, setRain } from './sound.js';
 import { botCount, botName as botNameOf } from './names.js';
-import { fmtSpeed } from './career.js';
+import { fmtSpeed, lookOf, keepExplored } from './career.js';
+import { createFeatures } from './arcade.js';
+import { effective, freshSettings } from './settings.js';
 
 const $ = (s) => document.querySelector(s);
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
 
 /**
  * Starts a shift. ctx: { G, W, city, day, net, career, t (texts), lang, palette, bots, title (no
- * rider: the title screen's city), free, onEnd(res, extra), ach (id) }.
+ * rider: the title screen's city), free, onEnd(res, extra), ach (id), rules (the round's, from
+ * settings.js rulesOf: an arcade round, or a realistic shift's riding), settings (this browser's),
+ * objectives (an arcade round's) }.
  */
 export function startShift(ctx) {
   const { G, W, city, net, t } = ctx;
@@ -44,6 +48,10 @@ export function startShift(ctx) {
   // the shift has begun. Everything that moves (my rider, the traffic, the lights, waits at a
   // counter) runs by dt × speed, so the shift keeps to game time at any speed.
   const tl = createTimeline(W, { day: dayOf, lag: net.online ? 350 : 0, speed: ctx.speed });
+  // The features switched on (js/settings.js): the round's rules for the shared ones, this browser's for the rest.
+  const feat = title ? null : effective(ctx.settings || freshSettings(), ctx.rules || { mode: 'realistic', ride: {} });
+  const arcade = !title && ctx.rules?.mode === 'arcade';
+  const look = lookOf(career);
   const S = {
     ctx, tl, me, kit, alive: true, paused: false, msgsSeen: new Set(), lastBoard: new Set(), nav: null, auto: null, routeCache: null,
     toasts: 0, keys: new Set(), stick: null, lastPub: 0, lastSub: 0, lastHud: 0, lastAct: 0, lastNewOrder: 0, acted: null, busy: null,
@@ -55,8 +63,10 @@ export function startShift(ctx) {
   // The rider, at the hub, with the career's body and kit.
   const startAt = city.hub;
   const rnd = mulberry(Number(String(ctx.day.id).length * 7919 + me));
+  // The simple body: no punctures nor chains, a phone always charged, breath (energy) that power-ups refill.
+  const body = feat?.simpleBody ? { ...G.body, puncture: 0, chain: 0, energyKm: (G.body.energyKm ?? 3.2) * (arcade ? 3 : 1), energyMin: (G.body.energyMin ?? 0.18) * (arcade ? 3 : 1) } : G.body;
   const r = title ? null : createRider(city, kit, { e: startAt.e, d: startAt.d, dir: 1 }, {
-    body: G.body, cond: career.cond ?? 85, battery: kit.gear.has('phone') ? 96 : 62 + Math.round(rnd() * 26), water: 92, energy: 100,
+    body, cond: feat?.simpleBody ? 100 : career.cond ?? 85, battery: feat?.simpleBody ? 100 : kit.gear.has('phone') ? 96 : 62 + Math.round(rnd() * 26), water: feat?.simpleBody ? 100 : 92, energy: 100,
   });
   S.rider = r;
   const traffic = createTraffic(city, { cars: title ? 26 : 34, peds: title ? 50 : 64, taxi: city.b.country === 'US' ? '#f4c20d' : city.b.country === 'DE' ? '#efe6c8' : null, bus: ctx.palette?.bus || '#d2691e' });
@@ -68,6 +78,10 @@ export function startShift(ctx) {
   view.setSun({ az: sunMid.az, alt: Math.max(12, sunMid.alt) });
   view.cam = { x: startAt.x, y: startAt.y, z: title ? 1.6 : (innerWidth < 760 ? 2.5 : 2.9) };
   const overview = title ? null : view.overview(240);
+  S.arcade = arcade; S.look = look;
+  S.price = (id) => price(S, id); S.address = address; S.localAch = localAch(ctx);
+  const X = title ? null : createFeatures(S, feat);
+  S.period = X ? X.period : 16;
   // Signals, for the view: every signal's place.
   const signals = [];
   for (const e of city.E) for (const d of e.sig) { const p = pointOn(e, d, e.width / 2 + 0.8); signals.push({ e, d, x: p.x, y: p.y }); }
@@ -80,9 +94,9 @@ export function startShift(ctx) {
   // Start: the solo host starts the shift; everyone's rider joins.
   if (!net.online || ctx.host) {
     net.start();
-    if (!ctx.joined) net.send('start', { seed: ctx.seed, day: ctx.day.id, bots: ctx.bots ?? 4, date: ctx.day.date, city: city.id, start: ctx.day.start, end: ctx.day.end, speed: ctx.speed ?? 1 });
+    if (!ctx.joined) net.send('start', { seed: ctx.seed, day: ctx.day.id, bots: ctx.bots ?? 4, date: ctx.day.date, city: city.id, start: ctx.day.start, end: ctx.day.end, speed: ctx.speed ?? 1, ...(ctx.rules ? { rules: ctx.rules } : {}) });
   }
-  if (!title && !ctx.joined) net.send('rider', { name: career.name || t('ui.you'), color: career.color, rating: career.rating, stima: career.stima });
+  if (!title && !ctx.joined) net.send('rider', { name: career.name || t('ui.you'), color: look.helmet, rating: career.rating, stima: career.stima, ...(ctx.team !== undefined ? { team: ctx.team } : {}) });
 
   // ---- Controls ------------------------------------------------------------------------------
   const keyMap = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
@@ -91,9 +105,10 @@ export function startShift(ctx) {
     if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
     const k = keyMap[ev.code];
     if (ev.type === 'keydown') {
-      if (k) { S.keys.add(k); S.auto = null; ev.preventDefault(); }
+      if (k) { S.keys.add(k); S.auto = null; S.autoStop = false; ev.preventDefault(); }
       if (ev.code === 'Space' || ev.code === 'Enter') { const b = $('#actions button'); if (b && !ev.repeat) b.click(); ev.preventDefault(); }
-      if (ev.code === 'KeyB') { play('bell'); ctx.bell?.(); }
+      if (ev.code === 'KeyB') { play(look.bell); ctx.bell?.(); }
+      if ((ev.code === 'ShiftLeft' || ev.code === 'ShiftRight' || ev.code === 'KeyJ') && !ev.repeat) X?.hop();
       if (ev.code === 'Escape' || ev.code === 'KeyP') togglePause();
       if (ev.code === 'Equal' || ev.code === 'NumpadAdd') zoom(1.25);
       if (ev.code === 'Minus' || ev.code === 'NumpadSubtract') zoom(0.8);
@@ -123,22 +138,29 @@ export function startShift(ctx) {
     // The stick, on touch screens.
     const stick = $('#stick'); const knob = stick.querySelector('.stick-knob');
     if (matchMedia('(pointer: coarse)').matches || ctx.forceStick) stick.hidden = false;
+    // A round on a phone: the map is the board (pins with points, the arrow to the hot pick); the app opens with a tap.
+    $('#phone').classList.toggle('closed', !!arcade && innerWidth < 760);
+    $('#ph-toggle').textContent = $('#phone').classList.contains('closed') ? '▴' : '▾';
     let sid = null;
     const setStick = (ev) => {
       const b = stick.getBoundingClientRect(); const cx = b.left + b.width / 2; const cy = b.top + b.height / 2;
       let dx = (ev.clientX - cx) / (b.width / 2); let dy = (ev.clientY - cy) / (b.height / 2);
       const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
       knob.style.transform = `translate(${dx * b.width / 2.6}px, ${dy * b.height / 2.6}px)`;
-      S.stick = { x: dx, y: -dy }; S.auto = null;
+      S.stick = { x: dx, y: -dy }; S.auto = null; S.autoStop = false;
     };
     stick.onpointerdown = (ev) => { sid = ev.pointerId; stick.setPointerCapture(sid); setStick(ev); };
     stick.onpointermove = (ev) => { if (ev.pointerId === sid) setStick(ev); };
     stick.onpointerup = stick.onpointercancel = () => { sid = null; S.stick = null; knob.style.transform = ''; };
     $('#btn-menu').onclick = togglePause;
     $('#btn-resume').onclick = togglePause;
-    $('#ph-toggle').onclick = () => $('#phone').classList.toggle('closed');
+    const phArrow = () => { $('#ph-toggle').textContent = $('#phone').classList.contains('closed') ? '▴' : '▾'; };
+    $('#ph-toggle').onclick = () => { $('#phone').classList.toggle('closed'); phArrow(); };
+    $('#phone .phone-head').onclick = (ev) => { if (ev.target.id !== 'ph-toggle' && $('#phone').classList.contains('closed')) { $('#phone').classList.remove('closed'); phArrow(); } };
     for (const b of document.querySelectorAll('.ph-tabs button')) b.onclick = () => tab(b.dataset.tab);
     $('#minimap').onclick = () => { $('.hud-top .meters')?.classList.toggle('show'); };
+    const hopBtn = $('#btn-hop');
+    if (hopBtn) { hopBtn.hidden = !(feat.hop && kit.bike?.hop !== false && (matchMedia('(pointer: coarse)').matches || ctx.forceStick)); hopBtn.onpointerdown = (ev) => { ev.preventDefault(); X.hop(); }; }
   }
   function togglePause() {
     S.paused = !S.paused;
@@ -155,7 +177,10 @@ export function startShift(ctx) {
   const used = () => mine().reduce((s, o) => s + o.size, 0);
   function boardOrders() {
     const st = view0(); if (!st || !r) return [];
-    return st.orders.filter((o) => o.status === 'open').map((o) => ({ o, d: Math.hypot(city.pois[o.from].x - r.x, city.pois[o.from].y - r.y) })).sort((a, b) => a.d - b.d).map((x) => x.o);
+    // In a round, the hot pick and the special ones first (they are worth it), then the nearest.
+    const room = kit.capacity - used();
+    const w = (o) => (arcade ? (o.size > room ? 5000 : o.special ? -2000 : o.hot ? -1000 : 0) : 0);
+    return st.orders.filter((o) => o.status === 'open').map((o) => ({ o, d: Math.hypot(city.pois[o.from].x - r.x, city.pois[o.from].y - r.y) + w(o) })).sort((a, b) => a.d - b.d).map((x) => x.o);
   }
   S.boardOrders = boardOrders; S.mine = mine;
 
@@ -166,7 +191,7 @@ export function startShift(ctx) {
     if (!visible(W, st, R, o, tl.time(net.now()))) return note(t('note.not_yet', { rating: R.rating.toFixed(2).replace('.', ',') }), 'warn');
     if (o.size > kit.capacity) return note(t('note.too_big'), 'warn');
     if (used() + o.size > kit.capacity) return note(t('note.bag_full', { cap: kit.capacity }), 'warn');
-    if (!kit.gear.has('mount') && r.v > 1.5) return note(t('note.stop_to_accept'), 'warn');
+    if (!kit.gear.has('mount') && r.v > 1.5 && !arcade) return note(t('note.stop_to_accept'), 'warn');
     const res = await net.claim(`order:${o.id}`);
     if (!res.ok) { note(t('note.taken_by', { who: nameOf(res.owner) }), 'warn'); return; }
     S.nav = o.id; S.routeCache = null;
@@ -188,8 +213,10 @@ export function startShift(ctx) {
     if (head) { const b = document.createElement('b'); b.textContent = head; d.append(b); }
     d.append(text);
     box.prepend(d);
-    while (box.children.length > 3) box.lastChild.remove();
-    setTimeout(() => d.classList.add('out'), 4200); setTimeout(() => d.remove(), 4800);
+    // A round keeps the screen clear: fewer notes, shorter (one on a phone).
+    const max = S.arcade ? (innerWidth < 760 ? 1 : 2) : 3; const life = S.arcade ? 3000 : 4200;
+    while (box.children.length > max) box.lastChild.remove();
+    setTimeout(() => d.classList.add('out'), life); setTimeout(() => d.remove(), life + 600);
     if (kind === 'warn') play('warn');
   }
   S.note = note;
@@ -213,19 +240,20 @@ export function startShift(ctx) {
     // The world's own time at this shift's speed: the rider, the traffic and the lights.
     const sp = tl.speed; const dtg = dt * sp; const sim = real * sp;
     let ev = [];
+    const extra = X ? X.world(st) : {};
     if (r && !S.paused && !st.over) {
-      const input = inputNow(S, r, st);
+      const input = X ? X.input(inputNow(S, r, st)) : inputNow(S, r, st);
       // In steps of a tenth of a second at most (a slow frame at 3× would be a long jump); a
       // turn round only once.
       const n = Math.max(1, Math.ceil(dtg / 0.1 - 1e-9));
       for (let i = 0; i < n; i++) {
-        ev.push(...ride(r, dtg / n, i ? { ...input, uturn: false } : input, { scale: G.time.scale, rain, dark: sun.light < 0.35, signal: (e, d, dir) => signalState(e, d, dir, sim), insulated: kit.insulated, heat: ctx.day.heat || 1, phone: kit.gear.has('phone') ? 0.6 : 1 }));
+        ev.push(...ride(r, dtg / n, i ? { ...input, uturn: false, hop: false } : input, { scale: G.time.scale, rain, dark: sun.light < 0.35, signal: (e, d, dir) => signalState(e, d, dir, sim, S.period), insulated: kit.insulated, heat: ctx.day.heat || 1, phone: kit.gear.has('phone') ? 0.6 : 1, ...extra }));
       }
       for (const c of r.carry.values()) c.q = Math.min(c.q, 100);
     }
     if (!S.paused) {
       const focus = r || { x: view.cam.x, y: view.cam.y };
-      const tev = traffic.update(dtg, focus, r && !st.over ? r : null, { now: sim, rain });
+      const tev = traffic.update(dtg, focus, r && !st.over ? r : null, { now: sim, rain, period: S.period });
       if (r) for (const x of tev) {
         if (x.type === 'crash' && r.fallen === 0) { crash(r, x.with); ev.push({ type: 'fall', why: x.with }); }
         else if (x.type === 'honk' && near(x, r, 40)) play('honk');
@@ -233,6 +261,7 @@ export function startShift(ctx) {
       }
     }
     if (r) handleRide(S, ev, st, sun, rain);
+    if (X && !S.paused) X.frame(dt, st, real);
     // The others: online people (interpolated), computer riders (along their routes).
     const riders = [];
     const frac = tl.frac(now);
@@ -251,29 +280,34 @@ export function startShift(ctx) {
       riders.push({ x: o.x, y: o.y, hx: Math.cos(o.h || 0), hy: Math.sin(o.h || 0), color: o.color || R?.color, label: R?.name || o.name, afoot: !!(o.f & 64), v: o.v, fallen: o.f & 8, lights: !!(o.f & 4), cargo: !!(o.f & 32), bubble: S.bubbles?.get(o.id)?.until > real ? S.bubbles.get(o.id).text : null });
     }
     if (r?.parked) riders.push({ x: r.parked.x, y: r.parked.y, hx: r.parked.hx, hy: r.parked.hy, parked: true, cargo: kit.profile === 'cargo', bag: false });
-    if (r) riders.push({ x: r.x, y: r.y, hx: r.hx, hy: r.hy, color: career.color, me: true, afoot: !!r.parked, v: r.v, fallen: r.fallen > 0, lights: sun.light < 0.4 && kit.gear.has('lights'), cargo: kit.profile === 'cargo', bag: true, bubble: S.myBubble?.until > real ? S.myBubble.text : null });
+    if (r) riders.push({ x: r.x, y: r.y, hx: r.hx, hy: r.hy, color: look.helmet, bagColour: look.bag, me: true, afoot: !!r.parked, v: r.v, fallen: r.fallen > 0, lights: sun.light < 0.4 && kit.gear.has('lights'), cargo: kit.profile === 'cargo', bag: true, bubble: S.myBubble?.until > real ? S.myBubble.text : null });
     // The route.
     let line = null;
     if (r && r.battery > 0) line = navLine(S, st);
     // The camera: ahead of the rider; the title's slowly drifting.
     if (r) {
-      const look = Math.min(30, r.v * 1.6);
-      const tx = r.x + r.hx * look; const ty = r.y + r.hy * look;
-      const k = Math.min(1, dt * 3 * sp);
+      // Ahead of the rider, further the faster; in a round a little further out, and quicker to follow.
+      const ahead = Math.min(arcade ? 42 : 30, r.v * (arcade ? 2.4 : 1.6));
+      const tx = r.x + r.hx * ahead; const ty = r.y + r.hy * ahead;
+      const k = Math.min(1, dt * (arcade ? 4 : 3) * sp);
       view.cam.x += (tx - view.cam.x) * k; view.cam.y += (ty - view.cam.y) * k;
-      if (!S.userZoom) { const zt = (innerWidth < 760 ? 2.6 : 3) * (1 - Math.min(0.35, r.v / 40)); view.cam.z += (zt - view.cam.z) * Math.min(1, dt); }
+      if (!S.userZoom) { const zt = (innerWidth < 760 ? 2.6 : 3) * (1 - Math.min(arcade ? 0.42 : 0.35, r.v / (arcade ? 32 : 40))); view.cam.z += (zt - view.cam.z) * Math.min(1, dt * (arcade ? 1.6 : 1)); }
     } else {
       const ang = real * 0.02;
       view.cam.x = city.hub.x + Math.cos(ang) * 220; view.cam.y = city.hub.y + Math.sin(ang * 1.3) * 160;
     }
     const markers = r ? markersNow(S, st, real) : [];
-    const nearSig = r ? signals.filter((s) => Math.abs(s.x - r.x) < 160 && Math.abs(s.y - r.y) < 160).map((s) => ({ x: s.x, y: s.y, state: signalState(s.e, s.d, r.e === s.e.id ? r.dir : 1, sim) })) : [];
-    view.draw({ cam: view.cam, riders, cars: traffic.cars, peds: traffic.peds, trams: traffic.trams, markers, route: line, light: sun.light, rain, now: real, signals: nearSig });
+    const nearSig = r ? signals.filter((s) => Math.abs(s.x - r.x) < 160 && Math.abs(s.y - r.y) < 160).map((s) => ({ x: s.x, y: s.y, state: signalState(s.e, s.d, r.e === s.e.id ? r.dir : 1, sim, S.period) })) : [];
+    // A shake of the screen (the juice) moves this frame's camera only.
+    const cam = view.cam; const [sx, sy] = X ? X.fx.offset() : [0, 0];
+    view.draw({ cam: sx || sy ? { ...cam, x: cam.x + sx / cam.z, y: cam.y + sy / cam.z } : cam, riders, cars: traffic.cars, peds: traffic.peds, trams: traffic.trams, markers, route: line, light: sun.light, rain, now: real, signals: nearSig });
+    if (X) { const tg = r && r.battery > 0 ? target(S, st) : null; X.draw(dt, tg ? { x: tg.at.x, y: tg.at.y, color: tg.kind === 'drop' ? '#2a7de1' : tg.kind === 'open' ? '#ff5a1f' : '#18a999' } : null); }
+    view.cam = cam;
     setRain(title ? 0 : rain);
     if (!title) {
       if (net.online) publish(S, st, real, sun);
       if (nowMs - S.lastHud > 250) { S.lastHud = nowMs; hud(S, st, clock, sun, rain, overview); }
-      if (nowMs - S.lastAct > 200) { S.lastAct = nowMs; actions(S, st); }
+      if (nowMs - S.lastAct > (arcade ? 100 : 200)) { S.lastAct = nowMs; actions(S, st); }
       messages(S, st);
       newOrders(S, st, real);
       fingerprints(S);
@@ -291,6 +325,7 @@ export function startShift(ctx) {
     const res = results(W, st, me, ctx.day);
     const all = st.riders.map((R) => ({ ...results(W, st, R.seat, ctx.day), name: R.bot && !R.human ? botName(R) : R.name, color: R.color, me: R.seat === me, bot: !!(R.bot && !R.human) }));
     stop();
+    keepExplored(career);
     ctx.onEnd?.(res, { all, rider: r, st, S });
   }
   function stop() {
@@ -300,7 +335,7 @@ export function startShift(ctx) {
   }
   S.stop = stop; S.end = end;
   // For tests and the store's screenshots.
-  S.debug = { tl, view, traffic, rider: r, city, W };
+  S.debug = { tl, view, traffic, rider: r, city, W, X };
   return S;
 }
 
@@ -309,24 +344,31 @@ export function startShift(ctx) {
 function inputNow(S, r, st) {
   const k = S.keys;
   if (S.busy) return { throttle: 0, brake: true };
+  // Tap-to-go has arrived: brake to a stop there.
+  if (S.autoStop && !S.stick && !k.size) { if (r.v < 0.3) S.autoStop = false; return { brake: true }; }
   // Tap-to-go: follow the app's route to the tapped place.
   if (S.auto && !S.stick && !k.size) {
     const rt = S.autoRoute && S.autoRoute.at > performance.now() - 700 ? S.autoRoute : null;
     let follow = null;
-    const routed = rt || (S.autoRoute = { at: performance.now(), r: route(S.ctx.city, { e: r.e, d: r.s }, S.auto, r.parked ? 'walk' : S.kit.profile === 'scooter' ? 'scooter' : 'bike', { dir: r.dir }) });
+    const routed = rt || (S.autoRoute = { at: performance.now(), r: route(S.ctx.city, { e: r.e, d: r.s }, S.auto, r.parked ? 'walk' : profileOf(S, false), { dir: r.dir }) });
     if (routed.r) {
       const steps = routed.r.steps;
       const i = steps.findIndex((s) => s.e === r.e);
       if (i >= 0 && steps[i].dir !== r.dir && r.v < 0.5) return { brake: true, uturn: true };
+      // The way goes back along this very street (the route turns at its end): turn round here.
+      if (i >= 0 && steps[i + 1] && steps[i + 1].e === r.e && steps[i + 1].dir !== r.dir) return { brake: true, uturn: r.v < 0.5 };
       if (i >= 0 && i + 1 < steps.length) follow = [steps[i + 1].e, steps[i + 1].dir];
-      if (Math.hypot(S.auto.x - r.x, S.auto.y - r.y) < 6 + r.v * r.v / 10) { S.auto = null; return { brake: true }; }
+      // Arrive: brake when the stopping distance (and a little) is all that is left.
+      const decel = (S.kit.bike?.brake || 6) * (S.feat?.arcade ? S.feat.A.feelBrake : 1);
+      if (Math.hypot(S.auto.x - r.x, S.auto.y - r.y) < 3 + r.v * r.v / (2 * decel) + r.v * 0.1) { S.auto = null; S.autoStop = true; return { brake: true }; }
     }
     // The app's way stops at red lights (a rider steering by hand decides for themselves).
     const e = S.ctx.city.E[r.e];
     const look = 3 + r.v * r.v / 9;
     for (const d of e.sig) {
       const ahead = r.dir > 0 ? d - r.s : r.s - d;
-      if (ahead > 0 && ahead < look && signalState(e, d, r.dir, performance.now() / 1000 * S.tl.speed) !== 'green') return { brake: true, follow };
+      const light = signalState(e, d, r.dir, performance.now() / 1000 * S.tl.speed, S.period);
+      if (ahead > 0 && ahead < look && (S.arcade ? light === 'red' : light !== 'green')) return { brake: true, follow };
     }
     return { throttle: 1, follow };
   }
@@ -339,6 +381,16 @@ function inputNow(S, r, st) {
   };
 }
 
+/** The app's routing profile: the vehicle's; in an arcade round a bicycle may be sent against a one-way (slower, the cars honk). */
+const ARCADE_PROFILES = new Map();
+function profileOf(S, cargo) {
+  // As the realistic shift always had it: tap-to-go by bicycle or scooter, the line with the cargo bike's too.
+  const p = S.kit.profile === 'scooter' ? 'scooter' : cargo && S.kit.profile === 'cargo' ? 'cargo' : 'bike';
+  if (!S.arcade || p === 'scooter') return p;
+  if (!ARCADE_PROFILES.has(p)) ARCADE_PROFILES.set(p, { ...PROFILES[p], wrongWay: 0.55 });
+  return ARCADE_PROFILES.get(p);
+}
+
 // ---- Riding's consequences -----------------------------------------------------------------------
 
 function handleRide(S, ev, st, sun, rain) {
@@ -346,6 +398,7 @@ function handleRide(S, ev, st, sun, rain) {
   const real = performance.now() / 1000;
   const once = (key, gap = 30) => { const l = S.seenEdgeWarn.get(key) || 0; if (real - l < gap) return false; S.seenEdgeWarn.set(key, real); return true; };
   for (const e of ev) {
+    if (S.feat?.rideEvent(e)) continue;
     switch (e.type) {
       case 'red': {
         const p = sun.light < 0.35 ? 0.1 : 0.2;
@@ -392,7 +445,7 @@ export function fmtMoney(ctx, x) {
 function onEvent(S, e) {
   const { ctx, me } = S; const { t } = ctx;
   const d = e.data || {};
-  if (e.type === 'claim' && e.from === me && /^order:/.test(d.res || '')) { play('accept'); S.note(t('note.accepted'), ''); }
+  if (e.type === 'claim' && e.from === me && /^order:/.test(d.res || '')) { play('accept'); if (!S.arcade) S.note(t('note.accepted'), ''); }
   if (e.type === 'leftover' && d.how === 'share' && d.to === me && e.from !== me) {
     if (S.rider) { S.rider.energy = Math.min(100, S.rider.energy + 30); }
     play('kind'); S.note(t('note.shared_with_you', { who: S.nameOf(e.from) }), 'city');
@@ -412,7 +465,11 @@ function newOrders(S, st, real) {
   const fresh = open.filter((o) => !S.lastBoard.has(o.id));
   S.lastBoard = new Set(open.map((o) => o.id));
   const close = fresh.filter((o) => Math.hypot(ctx.city.pois[o.from].x - r.x, ctx.city.pois[o.from].y - r.y) < 1300);
-  if (close.length && real - S.lastNewOrder > 7 && performance.now() - S.readyAt > 1500) {
+  if (S.arcade) {
+    // A round's board changes all the time: a chime for a hot order or a special one, no notes.
+    const o = close.find((x) => x.special) || close.find((x) => x.hot);
+    if (o && real - S.lastNewOrder > 4) { S.lastNewOrder = real; play(o.special ? 'special' : 'order'); if (o.special) { S.note(ctx.t(`special.${o.special}_note`), 'city', ctx.t(`special.${o.special}`)); S.feat?.fx.banner(ctx.t(`special.${o.special}`), 'special'); } }
+  } else if (close.length && real - S.lastNewOrder > 7 && performance.now() - S.readyAt > 1500) {
     S.lastNewOrder = real;
     const o = close[0];
     play('order');
@@ -420,7 +477,7 @@ function newOrders(S, st, real) {
   }
   // My orders now ready.
   for (const o of S.mine()) {
-    if (o.status === 'taken' && st.t >= o.ready && !S.readyTold.has(o.id)) { S.readyTold.add(o.id); play('ready'); S.note(ctx.t('note.ready', { place: placeName(ctx, ctx.city.pois[o.from]) }), ''); }
+    if (o.status === 'taken' && st.t >= o.ready && !S.readyTold.has(o.id)) { S.readyTold.add(o.id); play('ready'); if (!S.arcade) S.note(ctx.t('note.ready', { place: placeName(ctx, ctx.city.pois[o.from]) }), ''); }
   }
 }
 
@@ -437,6 +494,10 @@ function messages(S, st) {
     S.msgsSeen.add(key);
     if (m.seat !== null && m.seat !== me && m.key !== 'msg.shared') continue;
     if (st.t - m.t > 120) continue;
+    if (S.feat?.msg(m, st)) continue;
+    if (S.arcade && m.key === 'msg.delivered') { S.ach('PRIMA_CONSEGNA'); continue; }
+    if (S.arcade && m.key === 'msg.noshow') { play('noshow'); S.note(t('note.noshow'), 'warn', t('note.noshow_head')); S.ach('NO_SHOW'); continue; }
+    if (m.key === 'msg.algo' && ctx.rules?.mode === 'arcade') continue;
     switch (m.key) {
       case 'msg.delivered': {
         play('coins');
@@ -482,7 +543,12 @@ function target(S, st) {
   const p = S.rider?.parked;
   if (p && S.footGoal === 'bike') return { at: { e: p.e, d: p.s, x: p.x, y: p.y }, kind: 'bike' };
   const m = S.mine();
-  if (!m.length) return null;
+  if (!m.length) {
+    // A round: nothing in hand, the way to the best order on the board (the hot pick, near).
+    if (!S.arcade || !S.rider) return null;
+    const best = S.boardOrders().find((o) => Math.hypot(ctx.city.pois[o.from].x - S.rider.x, ctx.city.pois[o.from].y - S.rider.y) < 700);
+    return best ? { at: ctx.city.pois[best.from].at, kind: 'open', o: best } : null;
+  }
   let o = m.find((x) => x.id === S.nav);
   if (!o) { o = m.find((x) => x.status === 'picked') || m[0]; S.nav = o.id; }
   return o.status === 'picked' ? { at: ctx.city.addrs[o.to].at, kind: 'drop', o } : { at: ctx.city.pois[o.from].at, kind: 'pickup', o };
@@ -496,7 +562,7 @@ function navLine(S, st) {
   const key = `${tg.at.e}|${Math.round(tg.at.d)}|${r.parked ? 'foot' : 'ride'}`;
   const c = S.routeCache;
   if (!c || c.key !== key || now - c.at > 900 || (c.e !== r.e && now - c.at > 250)) {
-    const prof = r.parked ? 'walk' : S.kit.profile === 'scooter' ? 'scooter' : S.kit.profile === 'cargo' ? 'cargo' : 'bike';
+    const prof = r.parked ? 'walk' : profileOf(S, true);
     const rt = route(ctx.city, { e: r.e, d: r.s }, tg.at, prof, { dir: r.dir }) || route(ctx.city, { e: r.e, d: r.s }, tg.at, 'walk');
     S.routeCache = { key, at: now, e: r.e, line: rt ? routeLine(ctx.city, rt) : null, length: rt ? rt.length : null };
   }
@@ -523,14 +589,16 @@ function markersNow(S, st, real) {
     if (o.status === 'taken') out.push({ x: poi.at.x, y: poi.at.y, pin: true, glyph: ctx.G.kinds.find((k) => k.id === o.kind)?.glyph || 'bag', color: kindColour(poi.kind), label: navOn ? placeName(ctx, poi) : null, pulse: navOn, big: navOn });
     else out.push({ x: door.at.x, y: door.at.y, pin: true, glyph: 'house', color: '#2a7de1', label: navOn ? address(ctx, door) : null, pulse: navOn, big: navOn });
   }
-  // The board's orders nearby: small dots at their kitchens.
-  if (r.battery > 0) for (const o of st.orders) {
+  // A round's board: the features draw it (points, the hot pick); else small dots at the kitchens.
+  if (S.feat) S.feat.markers(st, out, real);
+  if (r.battery > 0 && !S.arcade) for (const o of st.orders) {
     if (o.status !== 'open') continue;
     const poi = city.pois[o.from];
     if (Math.abs(poi.x - r.x) > 400 || Math.abs(poi.y - r.y) > 400) continue;
     out.push({ x: poi.at.x, y: poi.at.y, glyph: 'star', color: kindColour(poi.kind), label: view0Zoom(S) > 2 ? fmtMoney(ctx, o.offer) : null });
   }
-  // What the body and the bicycle may need.
+  // What the body and the bicycle may need (the simple body has power-ups instead).
+  if (S.feat?.f.simpleBody) return out;
   const thirsty = r.water < 70;
   for (const f of city.fountains) if (Math.abs(f.x - r.x) < (thirsty ? 600 : 160) && Math.abs(f.y - r.y) < (thirsty ? 600 : 160)) out.push({ x: f.x, y: f.y, glyph: 'drop', color: f.local ? '#1f7fb8' : '#49a6d8' });
   const broken = r.flat || r.cond < 40;
@@ -606,6 +674,7 @@ function hud(S, st, clock, sun, rain, overview) {
     g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = dpr; g.strokeRect(ax, ay, bx - ax, by - ay);
   }
   phone(S, st, R);
+  S.feat?.hud(st);
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -616,7 +685,7 @@ function phone(S, st, R) {
   const open = st.orders.filter((o) => o.status === 'open');
   const mine = S.mine();
   $('#n-board').textContent = open.length; $('#n-mine').textContent = mine.length; $('#n-food').textContent = R ? R.leftovers.length : 0;
-  const sig = JSON.stringify([S.tab, open.map((o) => [o.id, R && visible(ctx.W, st, R, o, st.t + 1) ? 1 : 0]), mine.map((o) => [o.id, o.status, S.nav]), R?.leftovers, Math.round(r.x / 25), Math.round(r.y / 25), Math.floor(st.t / 60), Math.round((r.carry.size ? [...r.carry.values()][0].q : 0) / 5), r.battery <= 0]);
+  const sig = JSON.stringify([S.tab, open.map((o) => [o.id, R && visible(ctx.W, st, R, o, st.t + 1) ? 1 : 0]), mine.map((o) => [o.id, o.status, S.nav]), R?.leftovers, Math.round(r.x / 25), Math.round(r.y / 25), Math.floor(st.t / (S.arcade ? ctx.G.time.scale : 60)), Math.round((r.carry.size ? [...r.carry.values()][0].q : 0) / 5), r.battery <= 0]);
   if (sig === S.phoneSig) return;
   S.phoneSig = sig;
   body.replaceChildren();
@@ -625,7 +694,8 @@ function phone(S, st, R) {
     const d = document.createElement('div'); d.className = `order ${extra.cls || ''}`;
     const g = document.createElement('i'); g.className = 'g'; g.style.background = kindColour(poi.kind); d.append(g);
     const tt = document.createElement('div'); tt.className = 't'; tt.textContent = t(`kind.${o.kind}`); d.append(tt);
-    const p = document.createElement('div'); p.className = 'p'; p.textContent = fmtMoney(ctx, o.offer); d.append(p);
+    const p = document.createElement('div'); p.className = 'p'; p.textContent = S.arcade ? `${o.special ? '★ ' : o.hot ? `${t('arc.hot_tag')} ` : ''}${o.pts} ${t('arc.pts')}` : fmtMoney(ctx, o.offer); d.append(p);
+    if (S.arcade && (o.hot || o.special)) d.classList.add('hot');
     const s = document.createElement('div'); s.className = 's'; s.textContent = extra.sub; d.append(s);
     const b = document.createElement('div'); b.className = 'b'; for (const x of extra.buttons || []) b.append(x); d.append(b);
     if (extra.q !== undefined) { const q = document.createElement('div'); q.className = 'q'; const i = document.createElement('i'); i.style.width = `${Math.round(extra.q)}%`; i.style.background = extra.q > 75 ? '#59d48a' : extra.q > 50 ? '#ffc845' : '#ff6b4a'; q.append(i); d.append(q); }
@@ -642,7 +712,8 @@ function phone(S, st, R) {
       const poi = city.pois[o.from];
       const dist = Math.hypot(poi.x - r.x, poi.y - r.y);
       const vis = R && visible(ctx.W, st, R, o, st.t + 1);
-      const sub = `${placeName(ctx, poi)} · ${km(dist)} · ${t('ui.trip')} ${String(o.km).replace('.', ',')} km · ${o.ready > st.t ? t('ui.ready_in', { min: mins(o.ready - st.t) }) : t('ui.ready_now')}`;
+      const sub = S.arcade ? `${placeName(ctx, poi)} · ${km(dist)} · ${t('ui.trip')} ${km(o.km * 1000)} · ${o.special ? t(`special.${o.special}`) : o.ready > st.t ? t('arc.almost') : t('ui.ready_now')}`
+        : `${placeName(ctx, poi)} · ${km(dist)} · ${t('ui.trip')} ${String(o.km).replace('.', ',')} km · ${o.ready > st.t ? t('ui.ready_in', { min: mins(o.ready - st.t) }) : t('ui.ready_now')}`;
       const fits = S.mine().reduce((a, x) => a + x.size, 0) + o.size <= S.kit.capacity;
       const buttons = [vis ? btn(fits ? t('ui.accept') : t('ui.full'), () => S.accept(o), fits ? 'primary' : '') : btn(t('ui.soon'), () => S.accept(o), '')];
       body.append(card(o, { sub, buttons }));
@@ -652,7 +723,9 @@ function phone(S, st, R) {
     for (const o of mine) {
       const poi = city.pois[o.from]; const door = city.addrs[o.to];
       const c = r.carry.get(o.id);
-      const status = o.status === 'picked' ? `${t('ui.to')} ${address(ctx, door)} · ${t('ui.due_in', { min: Math.round((o.due - st.t) / 60) })}` : `${t('ui.from')} ${placeName(ctx, poi)} · ${o.ready > st.t ? t('ui.ready_in', { min: mins(o.ready - st.t) }) : t('ui.ready_now')}`;
+      const secs = (x) => `${Math.max(0, Math.ceil(x / ctx.G.time.scale))} s`;
+      const status = S.arcade ? (o.status === 'picked' ? `${t('ui.to')} ${address(ctx, door)} · ${o.special === 'birthday' ? t('arc.at_exact', { s: secs(o.exact - st.t) }) : t('arc.due', { s: secs(o.due - st.t) })}` : `${t('ui.from')} ${placeName(ctx, poi)} · ${o.ready > st.t ? t('arc.ready_in', { s: secs(o.ready - st.t) }) : t('ui.ready_now')}`)
+        : o.status === 'picked' ? `${t('ui.to')} ${address(ctx, door)} · ${t('ui.due_in', { min: Math.round((o.due - st.t) / 60) })}` : `${t('ui.from')} ${placeName(ctx, poi)} · ${o.ready > st.t ? t('ui.ready_in', { min: mins(o.ready - st.t) }) : t('ui.ready_now')}`;
       const buttons = [btn(o.id === S.nav ? t('ui.navigating') : t('ui.navigate'), () => S.setNav(o.id), o.id === S.nav ? 'primary' : ''), btn(t('ui.drop'), () => { if (confirm(t('ui.drop_confirm'))) { ctx.net.send('drop', { order: o.id }); r.carry.delete(o.id); } }, 'small')];
       body.append(card(o, { sub: status, buttons, cls: `mine ${o.id === S.nav ? 'nav' : ''}`, q: c ? c.q : undefined }));
     }
@@ -712,18 +785,27 @@ function actions(S, st) {
     const left = Math.max(0, S.busy.until - performance.now());
     if (left <= 0) { const done = S.busy.done; S.busy = null; done(); } else list.push({ progress: `${S.busy.label} ${Math.ceil(left / 1000)}…` });
   } else if (R && slow) {
+    if (S.feat) S.feat.actions(st, list);
+    S.acted = S.acted || new Set();
     for (const o of S.mine()) {
       const poi = city.pois[o.from]; const door = city.addrs[o.to];
       if (o.status === 'taken' && near(r, poi.at, 24)) {
-        if (st.t >= o.ready) list.push({ label: t('act.pickup', { kind: t(`kind.${o.kind}`) }), cls: 'primary', fn: () => { net.send('pickup', { order: o.id }); r.carry.set(o.id, { kind: ctx.G.kinds.find((k) => k.id === o.kind), q: 100 }); play('accept'); S.routeCache = null; if (r.parked) S.footGoal = 'bike'; } });
+        const pick = () => { if (S.acted.has(`p${o.id}`)) return; S.acted.add(`p${o.id}`); net.send('pickup', { order: o.id }); r.carry.set(o.id, { kind: ctx.G.kinds.find((k) => k.id === o.kind), q: 100 }); play('accept'); S.routeCache = null; if (r.parked) S.footGoal = 'bike'; };
+        if (st.t >= o.ready) list.push({ label: t('act.pickup', { kind: t(`kind.${o.kind}`) }), cls: 'primary', fn: pick, auto: S.feat?.autoAct('pickup') && near(r, poi.at, 16) });
+        else if (S.arcade) list.push({ progress: `${t('arc.almost')} ${Math.ceil((o.ready - st.t) / ctx.G.time.scale)}…${o.almost ? ` ${t('arc.fresh_hint')}` : ''}` });
         else list.push({ label: t('act.wait', { min: Math.ceil((o.ready - st.t) / 60) }), fn: () => S.note(t('note.wait_kitchen'), '') });
       }
       if (o.status === 'picked' && near(r, door.at, 24)) {
-        list.push({ label: t('act.deliver', { addr: address(ctx, door) }), cls: 'primary', fn: () => {
+        const early = S.feat?.tooEarly(o, st) || 0;
+        if (early) { list.push({ progress: t('arc.too_early', { s: early }) }); continue; }
+        const deliver = () => {
+          if (S.acted.has(`d${o.id}`)) return; S.acted.add(`d${o.id}`);
           const q = r.carry.get(o.id)?.q ?? 90;
-          const send = () => { net.send('deliver', { order: o.id, q: Math.round(q) }); r.carry.delete(o.id); S.routeCache = null; if (S.nav === o.id) S.nav = null; if (r.parked) handDelivered(S); };
-          if (o.noShow) { play('bell'); S.busy = { label: t('act.ringing'), until: S.until(6000), done: send }; } else send();
-        } });
+          const flags = S.feat ? S.feat.deliverFlags(o) : {};
+          const send = () => { net.send('deliver', { order: o.id, q: Math.round(q), ...(S.arcade ? flags : {}) }); r.carry.delete(o.id); S.routeCache = null; if (S.nav === o.id) S.nav = null; if (r.parked) handDelivered(S); };
+          if (o.noShow) { play('bell'); S.busy = { label: t('act.ringing'), until: S.until(S.arcade ? 1500 : 6000), done: send }; } else send();
+        };
+        list.push({ label: t('act.deliver', { addr: address(ctx, door) }), cls: 'primary', fn: deliver, auto: S.feat?.autoAct('deliver') && near(r, door.at, 14) });
       }
     }
     for (const f of city.fountains) if (near(r, f, 14) && r.water < 98) list.push({ label: t(f.local ? 'act.drink_local' : 'act.drink', { name: f.local ? localWater(ctx) : city.b.fountainWord }), fn: () => {
@@ -761,6 +843,9 @@ function actions(S, st) {
   if (r.flat && (ctx.career.stock?.patch || 0) > 0 && !S.busy) list.push({ label: t('act.patch', { n: ctx.career.stock.patch }), fn: () => { ctx.career.stock.patch--; S.busy = { label: t('act.repairing'), until: S.until(8000), done: () => { r.flat = false; S.note(t('note.fixed'), ''); } }; } });
   if (S.kit.gear.has('powerbank') && !S.powerbankUsed && r.battery < 35 && !S.busy) list.push({ label: t('act.powerbank'), fn: () => { S.powerbankUsed = true; r.battery = Math.min(100, r.battery + 45); } });
   if (r.deadEnd === 'end' && !S.busy) list.push({ label: t('act.turn_back'), fn: () => { r.dir = -r.dir; r.deadEnd = false; } });
+  // A round: picking up and delivering happen by stopping there (the button stays for clarity).
+  const auto = list.find((x) => x.auto && x.fn);
+  if (auto) { if (auto.key) S.feat?.told.add(auto.key); auto.fn(); }
   const sig = JSON.stringify(list.map((x) => x.label || x.progress));
   if (sig === S.actSig) { S.actFns = list; return; }
   S.actSig = sig; S.actFns = list;

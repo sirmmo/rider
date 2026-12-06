@@ -7,10 +7,19 @@
 // is the same everywhere (the same seed, the same clock, the same ordered events); an order goes
 // to whoever claims it first (the server arbitrates); pickups, deliveries, shared meals and money
 // go through the room's ordered events, so every browser agrees on everyone's earnings.
+//
+// A room plays an arcade round (the default: a race for deliveries, teams with relays, or points)
+// or a realistic shift. The host's room settings (the mode; steal the order, relays, live events;
+// and the host's own rules from js/settings.js) go in the room's meta, are shown in the lobby, and
+// are in the start event: everyone rides by the same rules. Steals are claims (`steal:<order>:<n>`),
+// relays ordered events (OpenRider's arcade.js).
 import { Realtime } from './realtime.js';
 import { onlineNet, serverUrl } from './net.js';
 import { COLOURS, saveCareer } from './career.js';
 import { gameSpeed } from '../vendor/openrider/src/timeline.js';
+import { rulesOf } from './settings.js';
+
+const MODES = ['race', 'teams', 'score', 'realistic'];
 
 const $ = (s) => document.querySelector(s);
 const GAME = 'rider';
@@ -43,12 +52,16 @@ export function initOnline(app) {
     }
     const cities = (app.index?.cities || []);
     $('#on-city').innerHTML = cities.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+    $('#on-mode').innerHTML = MODES.map((m) => `<option value="${m}">${esc(t(`room.mode_${m}`))}</option>`).join('');
+    $('#on-mode').value = app.settings.mode === 'realistic' ? 'realistic' : 'race';
     const fillDays = () => {
-      const city = $('#on-city').value;
-      const days = G.days.filter((d) => d.city === city);
-      $('#on-day').innerHTML = [...days.map((d) => `<option value="${esc(d.id)}">${esc(app.dayTitle(d))}</option>`), `<option value="free-lunch">${esc(t('ui.free_lunch'))}</option>`, `<option value="free-dinner">${esc(t('ui.free_dinner'))}</option>`].join('');
+      const city = $('#on-city').value; const arcade = $('#on-mode').value !== 'realistic';
+      const days = arcade ? [] : G.days.filter((d) => d.city === city);
+      $('#on-day').innerHTML = [...days.map((d) => `<option value="${esc(d.id)}">${esc(app.dayTitle(d))}</option>`), `<option value="free-lunch">${esc(t('ui.free_lunch'))}</option>`, `<option value="free-dinner" ${arcade ? 'selected' : ''}>${esc(t('ui.free_dinner'))}</option>`].join('');
+      $('#on-party').hidden = !arcade; $('#on-speed-pick').hidden = arcade;
+      $('#on-relay').parentElement.hidden = $('#on-mode').value !== 'teams';
     };
-    $('#on-city').onchange = fillDays; fillDays();
+    $('#on-city').onchange = fillDays; $('#on-mode').onchange = fillDays; fillDays();
     O.speed = app.speedPicker($('#on-speed'));
     $('#on-start').hidden = !!O.rt; $('#on-lobby').hidden = !O.rt;
     $('#on-create').onclick = create;
@@ -76,7 +89,10 @@ export function initOnline(app) {
     status(t('ui.connecting'));
     const dayId = $('#on-day').value; const city = $('#on-city').value;
     try {
-      O.rt = rtNew({ city, day: dayId, bots: Number($('#on-bots').value), speed: O.speed ? O.speed() : 1, seed: Math.random().toString(36).slice(2, 10), v: app.G.version });
+      const mode = $('#on-mode').value;
+      const rules = mode === 'realistic' ? rulesOf({ ...app.settings, mode: 'realistic' }) : rulesOf({ ...app.settings, mode: 'arcade' }, { party: mode === 'score' ? null : mode, steal: $('#on-steal').checked, relay: $('#on-relay').checked, live: $('#on-live').checked });
+      if (mode === 'score') { rules.steal = $('#on-steal').checked; rules.live = $('#on-live').checked; rules.party = null; }
+      O.rt = rtNew({ city, day: dayId, bots: Number($('#on-bots').value), speed: mode === 'realistic' && O.speed ? O.speed() : 1, seed: Math.random().toString(36).slice(2, 10), v: app.G.version, mode, rules });
       await O.rt.join('');
     } catch (e) { status(`${t('ui.no_server')} (${e.code || e.message})`); O.rt = null; return; }
     afterJoin();
@@ -104,8 +120,16 @@ export function initOnline(app) {
     lobby();
   }
 
+  /** An arcade room's round: the free round's template in the room's city, at lunch or dinner. */
+  function roundOf(meta) {
+    const tpl = app.G.rounds.find((r) => r.id === 'free-round');
+    return { ...tpl, id: `room-${meta.city}`, city: meta.city, free: true, party: true, start: (meta.day === 'free-lunch' ? 12.5 : 20) * 3600, seed: meta.seed };
+  }
+  const isArcade = (meta) => meta.rules?.mode === 'arcade';
+
   function dayOf(meta) {
     const { G } = app;
+    if (isArcade(meta)) return app.roundDay(roundOf(meta), meta.rules);
     const d = G.days.find((x) => x.id === meta.day);
     if (d) return d;
     const free = G.days.find((x) => x.id === 'free');
@@ -117,7 +141,15 @@ export function initOnline(app) {
     const rt = O.rt; if (!rt || O.started) return;
     const m = rt.meta || {};
     const day = dayOf(m);
-    $('#on-what').textContent = `${app.dayTitle(day)} · ${t('ui.bots')}: ${m.bots ?? 0} · ${t('ui.speed')}: ${app.fmtSpeed(gameSpeed(m.speed))}`;
+    $('#on-what').textContent = isArcade(m) ? `${app.roundTitle(roundOf(m))} · ${t('ui.bots')}: ${m.bots ?? 0}` : `${app.dayTitle(day)} · ${t('ui.bots')}: ${m.bots ?? 0} · ${t('ui.speed')}: ${app.fmtSpeed(gameSpeed(m.speed))}`;
+    if (m.rules) app.rulesChips($('#on-rules'), m.rules); else $('#on-rules').textContent = '';
+    // Teams: pick one (A or B); it goes with my rider when the round starts.
+    const tp = $('#on-team'); tp.hidden = !m.rules?.teams;
+    if (m.rules?.teams) {
+      if (O.team === undefined) O.team = (rt.you + 1) % 2;
+      const mark = () => { $('#on-team-a').classList.toggle('on', O.team === 0); $('#on-team-b').classList.toggle('on', O.team === 1); };
+      $('#on-team-a').onclick = () => { O.team = 0; mark(); }; $('#on-team-b').onclick = () => { O.team = 1; mark(); }; mark();
+    }
     const list = $('#on-peers'); list.replaceChildren();
     for (const p of rt.peers.values()) {
       if (!p.on) continue;
@@ -132,7 +164,7 @@ export function initOnline(app) {
   function start() {
     const rt = O.rt; const m = rt.meta || {};
     const day = dayOf(m);
-    rt.send('start', { seed: m.seed, day: day.id, bots: m.bots ?? 0, date: day.date, city: m.city, start: day.start, end: day.end, speed: gameSpeed(m.speed) });
+    rt.send('start', { seed: m.seed, day: day.id, bots: m.bots ?? 0, date: day.date, city: m.city, start: day.start, end: day.end, speed: isArcade(m) ? 1 : gameSpeed(m.speed), ...(m.rules ? { rules: m.rules } : {}) });
   }
 
   async function begin(e, joinedLate) {
@@ -143,8 +175,11 @@ export function initOnline(app) {
     // The shift's own events (start included) reach the timeline through net.onEvent; my rider
     // joins it with a `rider` event, unless it already did (a reload: the room remembers).
     const already = O.events.some((x) => x.type === 'rider' && x.from === rt.you);
-    const s = await app.playDay(day, { net: O.net, joined: true, bots: e.data.bots, speed: gameSpeed(e.data.speed) });
-    if (!already) rt.send('rider', { name: c().name || t('ui.you'), color: c().color, rating: c().rating, stima: c().stima });
+    const team = e.data.rules?.teams ? (O.team ?? (rt.you + 1) % 2) : undefined;
+    const s = isArcade({ rules: e.data.rules })
+      ? await app.playRound(roundOf({ ...m, day: m.day, city: e.data.city }), { net: O.net, joined: true, bots: e.data.bots, rules: e.data.rules, team, seed: e.data.seed })
+      : await app.playDay(day, { net: O.net, joined: true, bots: e.data.bots, speed: gameSpeed(e.data.speed), rules: e.data.rules });
+    if (!already) rt.send('rider', { name: c().name || t('ui.you'), color: c().color, rating: c().rating, stima: c().stima, ...(team !== undefined ? { team } : {}) });
     void joinedLate; void s;
   }
 

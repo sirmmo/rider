@@ -57,6 +57,28 @@ export const SOUNDS = {
   fine: () => { tone(330, 0, 0.18, { type: 'sawtooth', vol: 0.08 }); tone(247, 0.16, 0.35, { type: 'sawtooth', vol: 0.08 }); },
   eat: () => { for (let i = 0; i < 3; i++) noise(i * 0.12, 0.06, 0.15, 1500); },
   kind: () => { tone(784, 0, 0.2, { vol: 0.15 }); tone(988, 0.12, 0.2, { vol: 0.15 }); tone(1175, 0.24, 0.4, { vol: 0.15 }); },
+  // The arcade's (switched off with "arcade sounds"): a drop's chord rising with the combo, the
+  // countdown's ticks, the start and the end, the riding's tricks, power-ups, a star.
+  drop: (n = 1) => { const b = 523.3 * 2 ** (Math.min(12, (n - 1) * 2) / 12); noise(0, 0.04, 0.2, 7000); tone(b, 0, 0.12, { type: 'triangle', vol: 0.2 }); tone(b * 1.26, 0.06, 0.14, { type: 'triangle', vol: 0.18 }); tone(b * 1.5, 0.12, 0.3, { type: 'triangle', vol: 0.18 }); if (n >= 3) tone(b * 2, 0.18, 0.35, { vol: 0.12 }); },
+  tick: () => tone(1760, 0, 0.05, { type: 'square', vol: 0.06 }),
+  tock: () => { tone(880, 0, 0.12, { type: 'square', vol: 0.09 }); tone(1320, 0.0, 0.12, { vol: 0.06 }); },
+  go: () => { tone(523.3, 0, 0.1, { type: 'square', vol: 0.08 }); tone(784, 0.1, 0.1, { type: 'square', vol: 0.08 }); tone(1046.5, 0.2, 0.35, { type: 'square', vol: 0.1 }); },
+  over: () => { [784, 659.3, 523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(f, i * 0.11, 0.2, { type: 'triangle', vol: 0.16 })); },
+  star: (i = 0) => { tone(1318.5 * 2 ** (i * 4 / 12), 0, 0.5, { vol: 0.16 }); tone(1975.5 * 2 ** (i * 4 / 12), 0.04, 0.6, { vol: 0.08 }); },
+  drift: () => noise(0, 0.32, 0.18, 2200),
+  hop: () => tone(320, 0, 0.18, { type: 'triangle', vol: 0.16, glide: 640 }),
+  land: () => noise(0, 0.06, 0.15, 500),
+  slip: () => { noise(0, 0.5, 0.12, 900); tone(220, 0, 0.5, { vol: 0.05, glide: 330 }); },
+  boost: () => { tone(440, 0, 0.25, { type: 'sawtooth', vol: 0.06, glide: 880 }); tone(660, 0.05, 0.3, { vol: 0.08, glide: 1320 }); },
+  lost: () => { tone(392, 0, 0.16, { type: 'triangle', vol: 0.14, glide: 330 }); tone(294, 0.14, 0.3, { type: 'triangle', vol: 0.14, glide: 220 }); },
+  steal: () => { noise(0, 0.12, 0.2, 3000); tone(988, 0, 0.08, { type: 'square', vol: 0.08 }); tone(1480, 0.07, 0.15, { type: 'square', vol: 0.08 }); },
+  special: () => { [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, i * 0.07, 0.25, { vol: 0.12 })); },
+  near: () => { tone(1200, 0, 0.1, { type: 'sawtooth', vol: 0.05, glide: 600 }); },
+  meow: () => { tone(700, 0, 0.12, { type: 'triangle', vol: 0.12, glide: 1100 }); tone(1100, 0.12, 0.3, { type: 'triangle', vol: 0.12, glide: 650 }); },
+  // Bells (a cosmetic): the classic, a double ding, the cowbell, a toy horn.
+  bell_ding: () => { tone(3136, 0, 0.25, { vol: 0.14 }); tone(3136, 0.14, 0.35, { vol: 0.14 }); tone(2637, 0.28, 0.5, { vol: 0.12 }); },
+  bell_cow: () => { tone(560, 0, 0.4, { type: 'square', vol: 0.07 }); tone(845, 0, 0.35, { type: 'square', vol: 0.05 }); },
+  bell_horn: () => { tone(330, 0, 0.12, { type: 'sawtooth', vol: 0.09, glide: 300 }); tone(330, 0.18, 0.2, { type: 'sawtooth', vol: 0.09, glide: 280 }); },
 };
-export function play(name) { try { SOUNDS[name]?.(); } catch { /* no sound */ } }
+export function play(name, arg) { try { SOUNDS[name]?.(arg); } catch { /* no sound */ } }
 export function setRain(x) { if (rainGain && ac) rainGain.gain.setTargetAtTime(on ? Math.min(0.18, x * 0.18) : 0, ac.currentTime, 0.5); }
