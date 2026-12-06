@@ -144,9 +144,10 @@ export function ride(r, dt, input, world = {}) {
   if (input.stick) {
     const m = Math.hypot(input.stick.x, input.stick.y);
     const dot = m ? (input.stick.x * r.hx + input.stick.y * r.hy) / m : 0;
-    if (m > 0.2 && dot < -0.55 && r.v < 1.5) { r.dir = -r.dir; place(r); ev.push({ type: 'uturn' }); }
-    else if (m > 0.2 && dot < -0.3) brake = true;
-    else throttle = Math.min(1, m);
+    // Clearly backwards: brake, then turn round; sideways: ride on to the next junction to turn there.
+    if (m > 0.2 && dot < -0.8 && r.v < 1.5) { r.dir = -r.dir; place(r); ev.push({ type: 'uturn' }); }
+    else if (m > 0.2 && dot < -0.6) brake = true;
+    else throttle = Math.min(1, m * 1.25);
   }
   if (brake && r.v < 0.4 && input.uturn) { r.dir = -r.dir; place(r); ev.push({ type: 'uturn' }); brake = false; }
   const vmax = topSpeed(r, world) * (throttle > 0 ? Math.max(0.35, throttle) : 1);

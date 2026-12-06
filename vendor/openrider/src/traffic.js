@@ -14,10 +14,10 @@ const CAR_SPEED = [11, 10, 9, 7, 4, 4];   // m/s on the map, by street class
 const CAR_WEIGHT = [5, 4, 3, 1.2, 0.4, 0.3];
 
 /** Signal phases: a cycle of `period` real seconds per signal, offset by its place (green, amber, red). */
-export function signalState(e, d, dir, now, period = 22) {
+export function signalState(e, d, dir, now, period = 16) {
   const k = ((e.id * 7919 + Math.round(d) * 31 + (dir > 0 ? 0 : 11)) % 97) / 97;
   const ph = ((now / period + k) % 1 + 1) % 1;
-  return ph < 0.48 ? 'green' : ph < 0.56 ? 'amber' : 'red';
+  return ph < 0.55 ? 'green' : ph < 0.62 ? 'amber' : 'red';
 }
 
 export function createTraffic(city, opts = {}) {
