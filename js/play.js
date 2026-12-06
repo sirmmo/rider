@@ -300,7 +300,7 @@ export function startShift(ctx) {
     const nearSig = r ? signals.filter((s) => Math.abs(s.x - r.x) < 160 && Math.abs(s.y - r.y) < 160).map((s) => ({ x: s.x, y: s.y, state: signalState(s.e, s.d, r.e === s.e.id ? r.dir : 1, sim, S.period) })) : [];
     // A shake of the screen (the juice) moves this frame's camera only.
     const cam = view.cam; const [sx, sy] = X ? X.fx.offset() : [0, 0];
-    view.draw({ cam: sx || sy ? { ...cam, x: cam.x + sx / cam.z, y: cam.y + sy / cam.z } : cam, riders, cars: traffic.cars, peds: traffic.peds, trams: traffic.trams, markers, route: line, light: sun.light, rain, now: real, signals: nearSig });
+    view.draw({ cam: sx || sy ? { ...cam, x: cam.x + sx / cam.z, y: cam.y + sy / cam.z } : cam, riders, cars: traffic.cars, peds: traffic.peds, trams: traffic.trams, markers, route: line, light: sun.light, rain, now: real, signals: nearSig, markersOnTop: arcade });
     if (X) { const tg = r && r.battery > 0 ? target(S, st) : null; X.draw(dt, tg ? { x: tg.at.x, y: tg.at.y, color: tg.kind === 'drop' ? '#2a7de1' : tg.kind === 'open' ? '#ff5a1f' : '#18a999' } : null); }
     view.cam = cam;
     setRain(title ? 0 : rain);

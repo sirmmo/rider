@@ -178,7 +178,7 @@ export function dialog(html) { $('#dlg-body').innerHTML = html; $('#dlg').showMo
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hhmm = (s) => `${String(Math.floor(s / 3600) % 24).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
 const cityName = (id) => (id === 'sandbox' ? app.sandboxCity?.city.name : cityInfo(id)?.name) || id;
-export function dayTitle(d) { return d.daily ? `${app.t('ui.daily')} · ${cityName(d.city)}` : app.t.has(`day.${d.id}`) ? app.t(`day.${d.id}`) : `${cityName(d.city)} ${hhmm(d.start)}`; }
+export function dayTitle(d) { return d.daily ? `${app.t('ui.daily_realistic')} · ${cityName(d.city)}` : app.t.has(`day.${d.id}`) ? app.t(`day.${d.id}`) : `${cityName(d.city)} ${hhmm(d.start)}`; }
 app.dayTitle = dayTitle;
 
 /**
@@ -211,6 +211,10 @@ function renderCareer() {
   $('#wallet').textContent = money(c.money);
   const open = openLevels(G, c, app.unlockAll);
   const box = $('#levels'); box.replaceChildren();
+  // Today's realistic shift (one a day, in a city the career opened).
+  const today0 = document.createElement('button'); today0.className = 'primary'; today0.textContent = t('ui.daily_realistic');
+  today0.onclick = () => { app.briefBack = 'career'; brief(dailyShift(G, c, today(), bundled())); };
+  box.append(today0);
   G.levels.forEach((L, i) => {
     const info = cityInfo(L.city);
     const ok = open.includes(L.id) && info;
@@ -487,6 +491,7 @@ function endRound(day, res, extra, entry) {
   const { G, t } = app;
   const round = extra.S.ctx.round || app.lastRound;
   const st = extra.st; const me = res.seat;
+  app.lastSt = st;
   const rules = extra.S.ctx.rules;
   const objs = rules.objectives ? (extra.S.ctx.objectives || []) : [];
   const met = objs.map((o) => objectiveValue(st, me, o) >= o.n);

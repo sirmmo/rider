@@ -17,7 +17,7 @@
 <script>
   // Before js/main.js: on Wavedash the library waits for the game's Wavedash.init() to read stats.
   window.OpenAchievements && OpenAchievements.start({ manifest: 'achievements.json', wasm: 'vendor/openachievements/openachievements.wasm',
-    listTitle: 'Traguardi', unlockedText: 'Traguardo sbloccato', toastPosition: 'top-right',
+    listTitle: 'Traguardi', unlockedText: 'Traguardo sbloccato', toastPosition: matchMedia('(max-width: 760px)').matches ? 'bottom' : 'top-right',
     localize: (v) => (window.achText ? window.achText(v) : null) });
 </script>
 <link rel="stylesheet" href="style.css">
@@ -225,6 +225,7 @@
   <section id="end" class="screen" hidden>
     <div class="scroll end-wrap">
       <h2 id="end-title"></h2>
+      <div id="end-stars" class="stars"></div>
       <div id="end-arcade" hidden>
         <div id="end-score" class="end-score"></div>
         <div id="end-best" class="end-best"></div>
@@ -239,7 +240,6 @@
         </div>
         <div id="end-looks" class="unlock"></div>
       </div>
-      <div id="end-stars" class="stars"></div>
       <div id="end-money" class="end-money"></div>
       <ul id="end-parts" class="end-parts"></ul>
       <ul id="end-goals" class="goals"></ul>

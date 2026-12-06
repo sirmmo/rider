@@ -301,6 +301,7 @@ input[type=checkbox]:focus-visible { outline: 2px solid #fff; outline-offset: 2p
 .level .explored { font-size: 0.85rem; color: #9fd8cf; }
 
 /* End of a round */
+.end-wrap .stars:empty { display: none; }
 .end-score { font-size: 3.4rem; font-weight: 700; color: var(--money); line-height: 1; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .end-best { color: var(--good); font-weight: 700; min-height: 1.2em; }
 .end-objs { list-style: none; padding: 0; margin: 10px auto; max-width: 420px; display: flex; flex-direction: column; gap: 5px; text-align: left; }
@@ -309,7 +310,7 @@ input[type=checkbox]:focus-visible { outline: 2px solid #fff; outline-offset: 2p
 .end-objs li em { margin-left: auto; font-style: normal; color: var(--dim); }
 .podium { display: flex; justify-content: center; align-items: flex-end; gap: 8px; margin: 14px 0 6px; }
 .podium div { background: var(--panel2); border-radius: 10px 10px 0 0; padding: 8px 10px; min-width: 90px; display: flex; flex-direction: column; align-items: center; }
-.podium .p1 { height: 120px; background: #3a3220; } .podium .p2 { height: 95px; } .podium .p3 { height: 75px; }
+.podium .p1 { min-height: 120px; background: #3a3220; } .podium .p2 { min-height: 100px; } .podium .p3 { min-height: 84px; }
 .podium b { font-size: 1.6rem; } .podium span { font-size: 0.95rem; }
 .awards { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .awards li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-size: 0.95rem; }
@@ -337,12 +338,12 @@ input[type=checkbox]:focus-visible { outline: 2px solid #fff; outline-offset: 2p
 i.sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; border: 1px solid rgba(255,255,255,0.4); }
 #play.arcade .hud-top .clock, #play.arcade .hud-top .money { display: none; }
 /* A round: the notes below the countdown and the score, never over them; compact on phones. */
-#play.arcade .notes { top: calc(150px + var(--safe-t)); }
+#play.arcade .notes { top: calc(200px + var(--safe-t)); left: 8px; transform: none; width: min(380px, 40%); }
 @media (max-width: 760px) {
-  #play.arcade .notes { top: calc(132px + var(--safe-t)); width: 94%; }
+  #play.arcade .notes { top: calc(162px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: 94%; }
   #play.arcade .note-push { padding: 5px 10px 5px 40px; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #play.arcade .note-push b { display: inline; margin-right: 6px; }
   #play.arcade .note-push::before { width: 22px; height: 22px; top: 5px; left: 9px; font-size: 0.85rem; }
-  #play.arcade .a-objs { top: calc(176px + var(--safe-t)); }
+  #play.arcade .a-objs { top: calc(200px + var(--safe-t)); }
   .feat, .card label.feat { grid-template-columns: auto 1fr; }
 }

@@ -95,12 +95,14 @@ export function createFeatures(S, f) {
       }
       case 'fall': fx.shake(0.6); fx.flash('#ffffff', 0.25); X.say('fall'); return false;
       case 'puncture': case 'chain': return !!f.simpleBody;
+      case 'nolights': return arcade;   // a round has no money fines (the lights are part of the bicycle)
       default: return false;
     }
   };
 
   // ---- Every frame ---------------------------------------------------------------------------
   X.frame = (dt, st, real) => {
+    X.st = st;
     const r = S.rider; if (!r || st.over) return;
     const now = performance.now();
     if (r.v > 5) X.lastFastAt = now;
@@ -420,6 +422,7 @@ export function createFeatures(S, f) {
   /** Draws the juice and the arrow to where I am going. */
   X.draw = (dt, target) => {
     const r = S.rider;
+    if (arcade && X.st) drawClosed(X.st);
     if (X.cat) drawCat(X.cat);
     if (r && target && !S.ended) arrow(target);
     fx.draw(dt, r ? Math.min(1, r.v / ((S.kit.bike?.vmax || 9) * (arcade ? A.feelSpeed : 1))) : 0, X.boosted());
@@ -445,6 +448,29 @@ export function createFeatures(S, f) {
     const label = `${Math.round(dist / 10) * 10} m`; g.strokeText(label, tx, ty); g.fillText(label, tx, ty);
   }
   const r0 = () => S.rider;
+  /** Closed streets (a market, roadworks, a parade): striped barriers along them; a festival's glow. */
+  function drawClosed(st) {
+    const v = S.view; const g = v.canvas.getContext('2d'); const k = v.cam.z * v.dpr;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const ev of st.arcade.street) {
+      if (st.t < ev.from || st.t >= ev.until) continue;
+      if (Math.abs(ev.x - S.rider.x) > 500 || Math.abs(ev.y - S.rider.y) > 500) continue;
+      if (ev.kind === 'festival') {
+        const [X0, Y0] = v.toScreen(ev.x, ev.y); const R = (A.festivalRadius || 90) * k;
+        g.fillStyle = 'rgba(180,90,214,0.16)'; g.strokeStyle = 'rgba(180,90,214,0.6)'; g.lineWidth = 2 * v.dpr; g.setLineDash([6 * v.dpr, 6 * v.dpr]);
+        g.beginPath(); g.arc(X0, Y0, R, 0, 7); g.fill(); g.stroke(); g.setLineDash([]);
+        continue;
+      }
+      const e = city.E[ev.e];
+      g.lineCap = 'butt'; g.lineJoin = 'round'; g.globalAlpha = 0.7;
+      for (const [col, dash] of [['#e8892a', 0], ['#ffffff', 1]]) {
+        g.strokeStyle = col; g.lineWidth = Math.max(4 * v.dpr, e.width * 0.55 * k);
+        g.setLineDash(dash ? [6 * v.dpr, 6 * v.dpr] : []);
+        g.beginPath(); e.pts.forEach((p, i) => { const [X0, Y0] = v.toScreen(p[0], p[1]); if (i) g.lineTo(X0, Y0); else g.moveTo(X0, Y0); }); g.stroke();
+      }
+      g.setLineDash([]); g.globalAlpha = 1;
+    }
+  }
   /** The cat: a small ginger shape trotting behind the bicycle. */
   function drawCat(c) {
     const v = S.view; const g = v.canvas.getContext('2d'); const k = Math.max(v.cam.z * v.dpr, 2.5 * v.dpr);

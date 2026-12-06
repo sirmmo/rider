@@ -15,7 +15,9 @@ export function createFx(view, opts = {}) {
   fx.pop = (x, y, text, color = '#ffd34d', big = false) => {
     if (!fx.on.flyNumbers) return;
     if (fx.nums.length >= MAXN) fx.nums.shift();
-    fx.nums.push({ x, y, text: String(text), color, big, t: 0, life: big ? 1.6 : 1.1 });
+    // Several at once in the same place stack up instead of overlapping.
+    const row = fx.nums.filter((n) => n.t < 0.6 && Math.abs(n.x - x) < 25 && Math.abs(n.y - y) < 25).length;
+    fx.nums.push({ x, y, text: String(text), color, big, t: 0, life: big ? 1.6 : 1.1, row });
   };
   /** Coins bursting from a world point. */
   fx.coins = (x, y, n = 10, color = '#ffd34d') => {
@@ -82,8 +84,9 @@ export function createFx(view, opts = {}) {
       const sc = k < 0.15 ? 0.6 + k / 0.15 * 0.5 : 1.1 - Math.min(0.1, (k - 0.15));
       g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
       g.font = `800 ${Math.round((n.big ? 30 : 21) * sc * d)}px ${font}`;
-      g.lineWidth = 4 * d; g.strokeStyle = 'rgba(20,20,25,0.85)'; g.strokeText(n.text, X, Y - 28 * d - rise);
-      g.fillStyle = n.color; g.fillText(n.text, X, Y - 28 * d - rise);
+      const yy = Y - 28 * d - rise - n.row * 28 * d;
+      g.lineWidth = 4 * d; g.strokeStyle = 'rgba(20,20,25,0.85)'; g.strokeText(n.text, X, yy);
+      g.fillStyle = n.color; g.fillText(n.text, X, yy);
     }
     g.globalAlpha = 1;
     if (fx.flashA > 0.01) { g.fillStyle = fx.flashC; g.globalAlpha = fx.flashA; g.fillRect(0, 0, W, H); g.globalAlpha = 1; fx.flashA *= Math.max(0, 1 - dt * 7); }

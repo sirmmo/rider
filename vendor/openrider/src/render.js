@@ -12,7 +12,8 @@
 //   const view = createCityView(canvas, city, { palette, font, credit })
 //   view.setSun({ az, alt })         the shadows (once a shift)
 //   view.draw(frame)                 frame: { cam: {x, y, z}, riders, cars, peds, trams, markers,
-//                                      route, light, rain, now, signals, me }; a rider: { x, y, hx, hy,
+//                                      route, light, rain, now, signals, me, markersOnTop (the
+//                                      markers drawn over the night, always bright) }; a rider: { x, y, hx, hy,
 //                                      color, label, me, fallen, lights, cargo, bag, bubble, afoot
 //                                      (walking, the bicycle parked), parked (a locked bicycle alone) }
 //   view.toWorld(cssX, cssY), view.toScreen(x, y), view.resize()
@@ -372,11 +373,9 @@ export function createCityView(canvas, city, opts = {}) {
       ctx.fillStyle = p.shirt; ctx.beginPath(); ctx.ellipse(X, Y, r * 1.25, r * 0.85, Math.atan2(-p.hy, p.hx) + Math.PI / 2, 0, 7); ctx.fill();
       ctx.fillStyle = '#3a2c22'; ctx.beginPath(); ctx.arc(X + p.hx * bob, Y - p.hy * bob, r * 0.62, 0, 7); ctx.fill();
     }
-    // Places that matter now.
-    for (const mk of fr.markers || []) {
-      if (!inView(mk.x, mk.y, 60)) continue;
-      drawMarker(ctx, mk, S(mk.x, mk.y), fr.now || 0);
-    }
+    // Places that matter now (or after the night, when they must stay readable: fr.markersOnTop).
+    const markers = () => { for (const mk of fr.markers || []) { if (inView(mk.x, mk.y, 60)) drawMarker(ctx, mk, S(mk.x, mk.y), fr.now || 0); } };
+    if (!fr.markersOnTop) markers();
     // Trams, cars, buses.
     for (const tr of fr.trams || []) {
       if (!tr.head || !inView(tr.x, tr.y, 200)) continue;
@@ -417,6 +416,7 @@ export function createCityView(canvas, city, opts = {}) {
       }
       ctx.globalCompositeOperation = 'source-over';
     }
+    if (fr.markersOnTop) markers();
     // Rain: streaks falling across the view.
     if (rain > 0.05) {
       const n = Math.round(220 * rain * (W * H) / (1200 * 800));
