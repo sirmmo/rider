@@ -1,0 +1,156 @@
+{
+ "game": "rider",
+ "stats": [
+  {
+   "id": "shifts",
+   "name": "Shifts ridden"
+  },
+  {
+   "id": "deliveries",
+   "name": "Deliveries"
+  },
+  {
+   "id": "best_net",
+   "name": "Best shift's earnings",
+   "kind": "best"
+  }
+ ],
+ "achievements": [
+  {
+   "id": "PRIMA_CONSEGNA",
+   "title": "First delivery",
+   "description": "Deliver an order.",
+   "icon": "icons/achievements/prima-consegna.png"
+  },
+  {
+   "id": "PRIMO_TURNO",
+   "title": "First shift",
+   "description": "Finish a shift.",
+   "icon": "icons/achievements/primo-turno.png",
+   "stat": "shifts",
+   "threshold": 1
+  },
+  {
+   "id": "TRE_STELLE",
+   "title": "Three stars",
+   "description": "Three stars in a shift.",
+   "icon": "icons/achievements/tre-stelle.png"
+  },
+  {
+   "id": "NO_SHOW",
+   "title": "Nobody home",
+   "description": "Ring a bell nobody answers.",
+   "icon": "icons/achievements/no-show.png"
+  },
+  {
+   "id": "MANGIATO",
+   "title": "Dinner is served",
+   "description": "Eat an order nobody fetched.",
+   "icon": "icons/achievements/mangiato.png"
+  },
+  {
+   "id": "CONDIVISO",
+   "title": "Lunch for two",
+   "description": "Share a no-show's meal with another rider.",
+   "icon": "icons/achievements/condiviso.png"
+  },
+  {
+   "id": "GENTILEZZA",
+   "title": "A small kindness",
+   "description": "Give a no-show's meal to someone in the street.",
+   "icon": "icons/achievements/gentilezza.png"
+  },
+  {
+   "id": "PORTICI",
+   "title": "Under the porticoes",
+   "description": "Ride 300 m under Bologna's porticoes in the rain.",
+   "icon": "icons/achievements/portici.png"
+  },
+  {
+   "id": "NASONE",
+   "title": "Nasone",
+   "description": "Drink at one of Rome's nasoni.",
+   "icon": "icons/achievements/nasone.png"
+  },
+  {
+   "id": "VEDOVELLA",
+   "title": "Vedovella",
+   "description": "Drink at one of Milan's vedovelle.",
+   "icon": "icons/achievements/vedovella.png"
+  },
+  {
+   "id": "WALLACE",
+   "title": "Fontaine Wallace",
+   "description": "Drink at a Wallace fountain in Paris.",
+   "icon": "icons/achievements/wallace.png"
+  },
+  {
+   "id": "SALITA",
+   "title": "Uphill",
+   "description": "Climb 250 m of steep streets.",
+   "icon": "icons/achievements/salita.png"
+  },
+  {
+   "id": "EBIKE",
+   "title": "Electric",
+   "description": "Buy the e-bike.",
+   "icon": "icons/achievements/ebike.png"
+  },
+  {
+   "id": "CARGO",
+   "title": "Cargo",
+   "description": "Buy the cargo bike.",
+   "icon": "icons/achievements/cargo.png"
+  },
+  {
+   "id": "PIOGGIA",
+   "title": "Singing in the rain",
+   "description": "Three stars in a rainy shift.",
+   "icon": "icons/achievements/pioggia.png"
+  },
+  {
+   "id": "NOTTURNO",
+   "title": "Night rider",
+   "description": "Finish an evening shift with your lights.",
+   "icon": "icons/achievements/notturno.png"
+  },
+  {
+   "id": "PUNTUALE",
+   "title": "On time",
+   "description": "Ten deliveries in a shift, none late.",
+   "icon": "icons/achievements/puntuale.png"
+  },
+  {
+   "id": "CINQUE_STELLE",
+   "title": "The algorithm loves you",
+   "description": "End a shift with a rating of 4.95 or more.",
+   "icon": "icons/achievements/cinque-stelle.png"
+  },
+  {
+   "id": "ONLINE",
+   "title": "Company",
+   "description": "Finish a shift online with other riders.",
+   "icon": "icons/achievements/online.png"
+  },
+  {
+   "id": "NEW_YORK",
+   "title": "Bike lane on Second Avenue",
+   "description": "At least one star in New York.",
+   "icon": "icons/achievements/new-york.png",
+   "secret": true
+  },
+  {
+   "id": "SANDBOX",
+   "title": "Cartographer",
+   "description": "Import a place from OpenStreetMap.",
+   "icon": "icons/achievements/sandbox.png"
+  },
+  {
+   "id": "GIRO",
+   "title": "Grand tour",
+   "description": "Ride in all eleven cities.",
+   "icon": "icons/achievements/giro.png",
+   "secret": true
+  }
+ ]
+}

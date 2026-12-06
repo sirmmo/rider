@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Rider</title>
+<meta name="description" content="Sei un rider in una città vera, presa da OpenStreetMap: ritira gli ordini da locali veri e consegnali a indirizzi veri. In bici, sotto la pioggia, con altri rider online.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#11181c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="js/wavedash.js"></script>
+<!-- Achievements: achievements.json, kept and reported by openachievements (vendor/openachievements). -->
+<script src="vendor/openachievements/openachievements.js"></script>
+<script>
+  // Before js/main.js: on Wavedash the library waits for the game's Wavedash.init() to read stats.
+  window.OpenAchievements && OpenAchievements.start({ manifest: 'achievements.json', wasm: 'vendor/openachievements/openachievements.wasm',
+    listTitle: 'Traguardi', unlockedText: 'Traguardo sbloccato', toastPosition: 'top-right',
+    localize: (v) => (window.achText ? window.achText(v) : null) });
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <section id="title" class="screen">
+    <canvas id="title-city" class="title-city" aria-hidden="true"></canvas>
+    <div class="title-wrap">
+      <div class="logo-plate">
+        <h1 class="logo"><span class="logo-r">R</span>ider</h1>
+        <p class="subtitle" data-t="ui.subtitle"></p>
+      </div>
+      <div class="menu">
+        <button id="btn-continue" class="primary" hidden></button>
+        <button id="btn-career" class="primary" data-t="ui.career"></button>
+        <button id="btn-daily" data-t="ui.daily"></button>
+        <button id="btn-online" data-t="ui.online"></button>
+        <button id="btn-sandbox" data-t="ui.sandbox"></button>
+        <button id="btn-shop" data-t="ui.shop"></button>
+        <div class="row">
+          <button id="btn-ach" class="small" data-t="ui.achievements"></button>
+          <button id="btn-how" class="small" data-t="ui.how"></button>
+          <button id="btn-lang" class="small"></button>
+          <button id="btn-credits" class="small" data-t="ui.credits"></button>
+        </div>
+        <div class="install-slot" data-note=""></div>
+      </div>
+      <p class="fine" data-t="ui.fine"></p>
+    </div>
+  </section>
+
+  <section id="career" class="screen" hidden>
+    <header class="bar"><button class="back small" data-go="title" data-t="ui.back"></button><h2 data-t="ui.career"></h2><span id="wallet" class="wallet"></span></header>
+    <div class="scroll"><div id="levels" class="levels"></div></div>
+  </section>
+
+  <section id="shop" class="screen" hidden>
+    <header class="bar"><button class="back small" id="shop-back" data-t="ui.back"></button><h2 data-t="ui.shop"></h2><span id="shop-wallet" class="wallet"></span></header>
+    <div class="scroll"><p class="note" data-t="ui.shop_note"></p><div id="shop-body" class="shop"></div></div>
+  </section>
+
+  <section id="sandbox" class="screen" hidden>
+    <header class="bar"><button class="back small" data-go="title" data-t="ui.back"></button><h2 data-t="ui.sandbox"></h2></header>
+    <div class="scroll sandbox-body">
+      <div class="sb-col">
+        <h3 data-t="ui.bundled"></h3>
+        <div id="sb-cities" class="sb-cities"></div>
+      </div>
+      <div class="sb-col">
+        <h3 data-t="ui.import"></h3>
+        <p class="note" data-t="ui.import_note"></p>
+        <form id="sb-search" class="sb-search">
+          <input id="sb-q" type="search" autocomplete="off" spellcheck="false">
+          <button class="primary small" type="submit" data-t="ui.search"></button>
+        </form>
+        <canvas id="sb-map" class="sb-map"></canvas>
+        <p class="note small" data-t="ui.map_hint"></p>
+        <div id="sb-results" class="sb-results"></div>
+        <p id="sb-status" class="note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="online" class="screen" hidden>
+    <header class="bar"><button class="back small" id="online-back" data-t="ui.back"></button><h2 data-t="ui.online"></h2></header>
+    <div class="scroll online-body">
+      <div class="card me-card">
+        <label><span data-t="ui.your_name"></span> <input id="on-name" maxlength="20" autocomplete="nickname"></label>
+        <div class="helmets" id="on-helmets" role="radiogroup"></div>
+      </div>
+      <div id="on-start" class="card">
+        <h3 data-t="ui.new_room"></h3>
+        <label><span data-t="ui.city"></span> <select id="on-city"></select></label>
+        <label><span data-t="ui.shift"></span> <select id="on-day"></select></label>
+        <label><span data-t="ui.bots"></span> <select id="on-bots"><option>0</option><option>2</option><option selected>4</option><option>6</option></select></label>
+        <button id="on-create" class="primary" data-t="ui.create_room"></button>
+        <h3 data-t="ui.join_room"></h3>
+        <form id="on-join" class="row"><input id="on-code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="ABCDE"><button class="primary small" type="submit" data-t="ui.join"></button></form>
+      </div>
+      <div id="on-lobby" class="card" hidden>
+        <h3><span data-t="ui.room"></span> <b id="on-roomcode" class="code"></b></h3>
+        <p class="note"><span data-t="ui.invite"></span> <a id="on-link" href="#"></a> <button id="on-copy" class="small" data-t="ui.copy"></button></p>
+        <p id="on-what" class="note"></p>
+        <ul id="on-peers" class="peers"></ul>
+        <button id="on-begin" class="primary" data-t="ui.begin"></button>
+        <p id="on-wait" class="note" data-t="ui.wait_host"></p>
+      </div>
+      <p id="on-status" class="note"></p>
+    </div>
+  </section>
+
+  <section id="brief" class="screen" hidden>
+    <header class="bar"><button class="back small" id="brief-back" data-t="ui.back"></button><h2 id="brief-title"></h2></header>
+    <div class="scroll brief-body">
+      <canvas id="brief-map" class="brief-map" aria-hidden="true"></canvas>
+      <div class="brief-text">
+        <p id="brief-when" class="when"></p>
+        <p id="brief-desc"></p>
+        <ul id="brief-goals" class="goals"></ul>
+        <p id="brief-stars" class="note"></p>
+        <p id="brief-kit" class="note"></p>
+        <div class="row start-row">
+          <label class="seed"><span data-t="ui.bots"></span> <select id="brief-bots"><option>0</option><option>2</option><option selected>4</option><option>6</option></select></label>
+          <button id="btn-start" class="primary" data-t="ui.start"></button>
+        </div>
+        <p id="brief-data" class="note small"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <canvas id="city" class="city"></canvas>
+    <div class="hud-top">
+      <button id="btn-menu" class="icon" aria-label="Menu">≡</button>
+      <div class="clock"><b id="h-clock">12:00</b><span id="h-weather"></span></div>
+      <div class="money"><b id="h-money">€0,00</b><span id="h-rating" class="rating"></span></div>
+      <div class="meters">
+        <div class="meter" title="Energia"><i class="m-energy"></i><span><b id="m-energy"></b></span></div>
+        <div class="meter" title="Acqua"><i class="m-water"></i><span><b id="m-water"></b></span></div>
+        <div class="meter" title="Batteria"><i class="m-battery"></i><span><b id="m-battery"></b></span></div>
+        <div class="meter" title="Bici"><i class="m-bike"></i><span><b id="m-bike"></b></span></div>
+      </div>
+      <button id="btn-sound" class="icon" aria-label="Suono">♪</button>
+    </div>
+    <canvas id="minimap" class="minimap" aria-hidden="true"></canvas>
+    <div id="street" class="street"></div>
+    <div id="notes" class="notes" aria-live="polite"></div>
+    <div id="phone" class="phone">
+      <div class="phone-head"><span class="app-name">Svelto</span><span id="ph-battery" class="ph-bat"></span><button id="ph-toggle" class="ph-toggle" aria-label="Telefono">▾</button></div>
+      <div class="ph-tabs" role="tablist">
+        <button data-tab="board" class="on"><span data-t="ui.tab_board"></span> <b id="n-board">0</b></button>
+        <button data-tab="mine"><span data-t="ui.tab_mine"></span> <b id="n-mine">0</b></button>
+        <button data-tab="food"><span data-t="ui.tab_food"></span> <b id="n-food">0</b></button>
+        <button data-tab="riders"><span data-t="ui.tab_riders"></span></button>
+      </div>
+      <div id="ph-body" class="ph-body"></div>
+    </div>
+    <div id="actions" class="actions"></div>
+    <div id="stick" class="stick" hidden><div class="stick-knob"></div></div>
+    <div class="zoom"><button id="z-in" aria-label="Zoom +">+</button><button id="z-out" aria-label="Zoom −">−</button></div>
+    <div id="pause" class="pause" hidden>
+      <div class="card">
+        <h3 data-t="ui.paused"></h3>
+        <button id="btn-resume" class="primary" data-t="ui.resume"></button>
+        <button id="btn-keys" data-t="ui.how"></button>
+        <button id="btn-quit" data-t="ui.quit"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="screen" hidden>
+    <div class="scroll end-wrap">
+      <h2 id="end-title"></h2>
+      <div id="end-stars" class="stars"></div>
+      <div id="end-money" class="end-money"></div>
+      <ul id="end-parts" class="end-parts"></ul>
+      <ul id="end-goals" class="goals"></ul>
+      <p id="end-algo" class="algo"></p>
+      <table id="end-riders" class="end-riders"></table>
+      <div id="end-unlock" class="unlock"></div>
+      <div class="menu row">
+        <button id="btn-again" class="primary" data-t="ui.again"></button>
+        <button id="btn-end-career" data-t="ui.career"></button>
+        <button id="btn-end-shop" data-t="ui.shop"></button>
+      </div>
+    </div>
+  </section>
+
+</main>
+<dialog id="dlg"><div id="dlg-body"></div><form method="dialog"><button class="small" data-t="ui.close"></button></form></dialog>
+<script type="module" src="js/install.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
